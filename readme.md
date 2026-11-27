@@ -8,7 +8,7 @@
 |規格|內容|
 |---|---|
 |資料集來源| https://huggingface.co/datasets/marcosv/ffhq-dataset|
-|訓練集數量|100|
+|訓練集數量|1000|
 |驗證集數量|125|
 |測試集數量|125|
 |種子|42|
@@ -26,7 +26,7 @@ https://huggingface.co/datasets/marcosv/ffhq-dataset/resolve/main/Part1/00042.pn
 ## 執行方式
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/download_ffhq_split.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File download_ffhq_split.ps1
 ```
 會在跟目錄建立以下的資料夾以集內容
 

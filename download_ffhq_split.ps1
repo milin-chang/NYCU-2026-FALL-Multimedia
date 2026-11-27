@@ -13,7 +13,7 @@ if ($Train -lt 1 -or $Val -lt 1 -or $Test -lt 1 -or $total -gt 60000) {
 }
 if ($Parallel -lt 1) { throw 'Parallel must be positive.' }
 
-$dataset = Join-Path (Split-Path -Parent $PSScriptRoot) 'dataset'
+$dataset = Join-Path $PSScriptRoot 'dataset'
 $idsPath = Join-Path $dataset ("ffhq_train_seed{0}_{1}_ids.txt" -f $Seed, $total)
 $manifestPath = Join-Path $dataset ("ffhq_hf_split_seed{0}_{1}_{2}_{3}.json" -f $Seed, $Train, $Val, $Test)
 
