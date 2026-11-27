@@ -18,14 +18,10 @@ $dataset = Join-Path $PSScriptRoot 'dataset'
 $idsPath = Join-Path $dataset ("ffhq_train_seed{0}_{1}_ids.txt" -f $Seed, $total)
 $manifestPath = Join-Path $dataset ("ffhq_hf_split_seed{0}_{1}_{2}_{3}.json" -f $Seed, $Train, $Val, $Test)
 
-# Select and save the image IDs, then download and validate the images.
-$cacheImages = Join-Path $dataset 'ffhq_1024'
-$images = $cacheImages
-if ($Redownload) {
-    # Keep the current cache intact until a complete fresh download succeeds.
-    $images = Join-Path $dataset ("_ffhq_redownload_seed{0}_{1}" -f $Seed, $total)
-}
-New-Item -ItemType Directory -Path $images -Force | Out-Null
+# Select and save the image IDs before assigning their final download paths.
+$splitRoot = Join-Path $dataset 'ffhq_1024'
+$archiveImages = Join-Path $dataset 'ffhq_1024_cache'
+New-Item -ItemType Directory -Path $splitRoot -Force | Out-Null
 
 if (Test-Path -LiteralPath $idsPath) {
     $ids = @(Get-Content -LiteralPath $idsPath | ForEach-Object { [int]$_ })
@@ -66,74 +62,6 @@ function Test-FFHQ-Png([string]$path) {
     } finally { $stream.Dispose() }
 }
 
-$config = Join-Path $dataset '_ffhq_curl.cfg'
-for ($round = 1; $round -le 4; $round++) {
-    $missing = [System.Collections.Generic.List[int]]::new()
-    foreach ($id in $ids) {
-        $name = '{0:D5}.png' -f $id
-        $path = Join-Path $images $name
-        if (-not (Test-FFHQ-Png $path)) {
-            if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
-            $missing.Add($id)
-        }
-    }
-    Write-Host ("Round {0}: {1}/{2} valid images" -f $round, ($total - $missing.Count), $total)
-    if ($missing.Count -eq 0) { break }
-
-    $lines = [System.Collections.Generic.List[string]]::new()
-    foreach ($id in $missing) {
-        $name = '{0:D5}.png' -f $id
-        $part = [int][math]::Floor($id / 10000) + 1
-        $url = "https://huggingface.co/datasets/marcosv/ffhq-dataset/resolve/main/Part$part/$name`?download=true"
-        $path = (Join-Path $images $name).Replace('\', '/')
-        $lines.Add("url = `"$url`"")
-        $lines.Add("output = `"$path`"")
-        $lines.Add('location')
-        $lines.Add('fail')
-        $lines.Add('retry = 3')
-        $lines.Add('retry-delay = 2')
-        $lines.Add('connect-timeout = 20')
-        $lines.Add('max-time = 180')
-        $lines.Add('next')
-    }
-    $lines.RemoveAt($lines.Count - 1)
-    [System.IO.File]::WriteAllLines($config, $lines)
-    & curl.exe --parallel --parallel-max $Parallel --silent --show-error --config $config
-    Write-Host ("curl exit code: {0}" -f $LASTEXITCODE)
-}
-
-$valid = 0
-$bytes = [long]0
-foreach ($id in $ids) {
-    $path = Join-Path $images ('{0:D5}.png' -f $id)
-    if (Test-FFHQ-Png $path) {
-        $valid++
-        $bytes += (Get-Item -LiteralPath $path).Length
-    }
-}
-Write-Host ("Final: {0}/{1} valid PNGs, {2:N2} GiB" -f $valid, $total, ($bytes / 1GB))
-if ($valid -ne $total) { throw 'Some images are missing or invalid. Re-run this script to resume.' }
-if (Test-Path -LiteralPath $config) { Remove-Item -LiteralPath $config -Force }
-
-if ($Redownload) {
-    New-Item -ItemType Directory -Path $cacheImages -Force | Out-Null
-    foreach ($id in $ids) {
-        $name = '{0:D5}.png' -f $id
-        $fresh = Join-Path $images $name
-        $cached = Join-Path $cacheImages $name
-        if (-not (Test-Path -LiteralPath $cached -PathType Leaf) -or
-            (Get-FileHash -LiteralPath $fresh).Hash -ne (Get-FileHash -LiteralPath $cached).Hash) {
-            Move-Item -LiteralPath $fresh -Destination $cached -Force
-        } else {
-            Remove-Item -LiteralPath $fresh -Force
-        }
-    }
-    if (@(Get-ChildItem -LiteralPath $images -Force).Count -eq 0) {
-        Remove-Item -LiteralPath $images
-    }
-    $images = $cacheImages
-}
-
 # Shuffle the selected IDs again to assign them to disjoint splits.
 [string[]]$names = @(Get-Content -LiteralPath $idsPath | Sort-Object | ForEach-Object { "$_.png" })
 $rng = [System.Random]::new($Seed)
@@ -160,43 +88,163 @@ $json = ($manifest | ConvertTo-Json -Depth 5) + "`n"
 if (Test-Path -LiteralPath $manifestPath) {
     $existing = Get-Content -LiteralPath $manifestPath -Raw
     if ($existing -cne $json) { throw "Different manifest already exists: $manifestPath" }
-} else {
+}
+
+# Preserve older images outside the active split directories instead of deleting them.
+function Save-FFHQArchive([string]$path) {
+    $file = Get-Item -LiteralPath $path
+    New-Item -ItemType Directory -Path $archiveImages -Force | Out-Null
+    $destination = Join-Path $archiveImages $file.Name
+    if (Test-Path -LiteralPath $destination -PathType Leaf) {
+        $hash = (Get-FileHash -LiteralPath $path).Hash
+        if ($hash -ne (Get-FileHash -LiteralPath $destination).Hash) {
+            $conflictDir = Join-Path $archiveImages "_versions/$hash"
+            New-Item -ItemType Directory -Path $conflictDir -Force | Out-Null
+            $destination = Join-Path $conflictDir $file.Name
+        }
+    }
+    if (Test-Path -LiteralPath $destination -PathType Leaf) {
+        Remove-Item -LiteralPath $path -Force
+    } else {
+        Move-Item -LiteralPath $path -Destination $destination
+    }
+}
+
+$targetPaths = @{}
+foreach ($split in @('train', 'val', 'test')) {
+    $splitDir = Join-Path $splitRoot $split
+    New-Item -ItemType Directory -Path $splitDir -Force | Out-Null
+    foreach ($name in $manifest.splits[$split]) {
+        $targetPaths[$name] = Join-Path $splitDir $name
+    }
+}
+
+# Reuse legacy or misplaced files in their intended split, if possible. Only
+# unselected or genuinely different images need to be kept in the old cache.
+function Move-FFHQIntoLayout([string]$path) {
+    $name = [IO.Path]::GetFileName($path)
+    $destination = $targetPaths[$name]
+    if ($destination -and (Test-FFHQ-Png $path)) {
+        if (-not (Test-FFHQ-Png $destination)) {
+            Copy-Item -LiteralPath $path -Destination $destination -Force
+            Remove-Item -LiteralPath $path -Force
+            return
+        }
+        if ((Get-FileHash -LiteralPath $path).Hash -eq (Get-FileHash -LiteralPath $destination).Hash) {
+            Remove-Item -LiteralPath $path -Force
+            return
+        }
+    }
+    Save-FFHQArchive $path
+}
+
+# Migrate legacy flat images and any images no longer in the requested split.
+foreach ($file in (Get-ChildItem -LiteralPath $splitRoot -File -Filter '*.png')) {
+    Move-FFHQIntoLayout $file.FullName
+}
+foreach ($split in @('train', 'val', 'test')) {
+    foreach ($file in (Get-ChildItem -LiteralPath (Join-Path $splitRoot $split) -File -Filter '*.png')) {
+        if ($targetPaths[$file.Name] -ne $file.FullName) {
+            Move-FFHQIntoLayout $file.FullName
+        }
+    }
+}
+
+# On a clean install, download directly into the final split folders.
+# A forced redownload uses temporary staging until all selected images are valid.
+$downloadPaths = @{}
+if ($Redownload) {
+    $staging = Join-Path $dataset ("_ffhq_redownload_seed{0}_{1}" -f $Seed, $total)
+    New-Item -ItemType Directory -Path $staging -Force | Out-Null
+}
+foreach ($name in $targetPaths.Keys) {
+    if ($Redownload) {
+        $downloadPaths[$name] = Join-Path $staging $name
+    } else {
+        $destination = $targetPaths[$name]
+        $archived = Join-Path $archiveImages $name
+        if (-not (Test-FFHQ-Png $destination) -and (Test-FFHQ-Png $archived)) {
+            Copy-Item -LiteralPath $archived -Destination $destination -Force
+        }
+        $downloadPaths[$name] = $destination
+    }
+}
+
+$config = Join-Path $dataset '_ffhq_curl.cfg'
+for ($round = 1; $round -le 4; $round++) {
+    $missing = [System.Collections.Generic.List[int]]::new()
+    foreach ($id in $ids) {
+        $name = '{0:D5}.png' -f $id
+        $path = $downloadPaths[$name]
+        if (-not (Test-FFHQ-Png $path)) {
+            if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
+            $missing.Add($id)
+        }
+    }
+    Write-Host ("Round {0}: {1}/{2} valid images" -f $round, ($total - $missing.Count), $total)
+    if ($missing.Count -eq 0) { break }
+
+    $lines = [System.Collections.Generic.List[string]]::new()
+    foreach ($id in $missing) {
+        $name = '{0:D5}.png' -f $id
+        $part = [int][math]::Floor($id / 10000) + 1
+        $url = "https://huggingface.co/datasets/marcosv/ffhq-dataset/resolve/main/Part$part/$name`?download=true"
+        $path = $downloadPaths[$name].Replace('\', '/')
+        $lines.Add("url = `"$url`"")
+        $lines.Add("output = `"$path`"")
+        $lines.Add('location')
+        $lines.Add('fail')
+        $lines.Add('retry = 3')
+        $lines.Add('retry-delay = 2')
+        $lines.Add('connect-timeout = 20')
+        $lines.Add('max-time = 180')
+        $lines.Add('next')
+    }
+    $lines.RemoveAt($lines.Count - 1)
+    [System.IO.File]::WriteAllLines($config, $lines)
+    & curl.exe --parallel --parallel-max $Parallel --show-error --config $config
+    Write-Host ("curl exit code: {0}" -f $LASTEXITCODE)
+}
+
+$valid = 0
+$bytes = [long]0
+foreach ($id in $ids) {
+    $path = $downloadPaths[('{0:D5}.png' -f $id)]
+    if (Test-FFHQ-Png $path) {
+        $valid++
+        $bytes += (Get-Item -LiteralPath $path).Length
+    }
+}
+Write-Host ("Final: {0}/{1} valid PNGs, {2:N2} GiB" -f $valid, $total, ($bytes / 1GB))
+if ($valid -ne $total) { throw 'Some images are missing or invalid. Re-run this script to resume.' }
+if (Test-Path -LiteralPath $config) { Remove-Item -LiteralPath $config -Force }
+
+if ($Redownload) {
+    foreach ($name in $targetPaths.Keys) {
+        $fresh = $downloadPaths[$name]
+        $destination = $targetPaths[$name]
+        if ((Test-Path -LiteralPath $destination -PathType Leaf) -and
+            (Get-FileHash -LiteralPath $fresh).Hash -eq (Get-FileHash -LiteralPath $destination).Hash) {
+            Remove-Item -LiteralPath $fresh -Force
+        } else {
+            Move-Item -LiteralPath $fresh -Destination $destination -Force
+        }
+    }
+    if (@(Get-ChildItem -LiteralPath $staging -Force).Count -eq 0) {
+        Remove-Item -LiteralPath $staging
+    }
+}
+
+if (-not (Test-Path -LiteralPath $manifestPath)) {
     $temporary = "$manifestPath.part"
     [System.IO.File]::WriteAllText($temporary, $json, [System.Text.UTF8Encoding]::new($false))
     Move-Item -LiteralPath $temporary -Destination $manifestPath
 }
 
-# Materialize the split into actual image directories, retaining the download cache.
-$splitRoot = $images
 foreach ($split in @('train', 'val', 'test')) {
     $splitDir = Join-Path $splitRoot $split
-    New-Item -ItemType Directory -Path $splitDir -Force | Out-Null
-    $expected = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-    foreach ($name in $manifest.splits[$split]) { [void]$expected.Add($name) }
-
-    # Remove obsolete copies from a previous split only when the original is intact.
-    foreach ($file in (Get-ChildItem -LiteralPath $splitDir -File -Filter '*.png')) {
-        if ($expected.Contains($file.Name)) { continue }
-        $original = Join-Path $images $file.Name
-        if ($file.Name -notmatch '^\d{5}\.png$' -or -not (Test-Path -LiteralPath $original -PathType Leaf) -or
-            (Get-FileHash -LiteralPath $file.FullName).Hash -ne (Get-FileHash -LiteralPath $original).Hash) {
-            throw "Unexpected image in split directory: $($file.FullName)"
-        }
-        Remove-Item -LiteralPath $file.FullName -Force
-    }
-
-    foreach ($name in $manifest.splits[$split]) {
-        $source = Join-Path $images $name
-        $destination = Join-Path $splitDir $name
-        if (-not (Test-Path -LiteralPath $destination -PathType Leaf) -or
-            (Get-FileHash -LiteralPath $source).Hash -ne (Get-FileHash -LiteralPath $destination).Hash) {
-            Copy-Item -LiteralPath $source -Destination $destination -Force
-        }
-    }
-    Write-Host ("Split {0}: {1} images in {2}" -f $split, $expected.Count, $splitDir)
+    Write-Host ("Split {0}: {1} images in {2}" -f $split, $manifest.splits[$split].Count, $splitDir)
 }
-
 Write-Host "Manifest: $manifestPath"
 Write-Host "train=$Train val=$Val test=$Test seed=$Seed"
-Write-Host "Images: $(Join-Path $dataset 'ffhq_1024')"
 Write-Host "Split images: $splitRoot"

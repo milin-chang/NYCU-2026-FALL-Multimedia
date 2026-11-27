@@ -28,11 +28,11 @@ https://huggingface.co/datasets/marcosv/ffhq-dataset/resolve/main/Part1/00042.pn
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File download_ffhq_split.ps1
 ```
-會在專案根目錄建立以下的資料夾及內容。`dataset/ffhq_1024/` 保留原始圖片，並依照切分名單建立 `train/`、`val/`、`test/` 三個子資料夾。
+會在專案根目錄建立以下的資料夾及內容。圖片會直接下載到 `train/`、`val/`、`test/`，`dataset/ffhq_1024/` 根目錄不會另外存放散落的 PNG 圖片。
 
 ```
 dataset/
-├── ffhq_1024/                              # 共用原始圖片（下載快取）
+├── ffhq_1024/                              # 切分後的原始圖片
 │   ├── train/                              # 1000 張圖片
 │   ├── val/                                # 125 張圖片
 │   └── test/                               # 125 張圖片
@@ -40,7 +40,7 @@ dataset/
 └── ffhq_hf_split_seed42_1000_125_125.json   # 資料集切分名單
 ```
 
-一般執行會沿用已下載的有效圖片。如果要重新下載，可執行：
+一般執行會沿用已下載的有效圖片。若之前使用舊版腳本，散落的圖片會整理至正確的切分資料夾；本次未使用的舊圖片則移至 `dataset/ffhq_1024_cache/` 保留。如果要重新下載，可執行：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File download_ffhq_split.ps1 -Redownload
