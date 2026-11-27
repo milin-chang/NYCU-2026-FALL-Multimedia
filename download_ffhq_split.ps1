@@ -3,7 +3,8 @@ param(
     [int]$Val = 125,
     [int]$Test = 125,
     [int]$Seed = 42,
-    [int]$Parallel = 12
+    [int]$Parallel = 12,
+    [switch]$Redownload
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,7 +19,12 @@ $idsPath = Join-Path $dataset ("ffhq_train_seed{0}_{1}_ids.txt" -f $Seed, $total
 $manifestPath = Join-Path $dataset ("ffhq_hf_split_seed{0}_{1}_{2}_{3}.json" -f $Seed, $Train, $Val, $Test)
 
 # Select and save the image IDs, then download and validate the images.
-$images = Join-Path $dataset 'ffhq_1024'
+$cacheImages = Join-Path $dataset 'ffhq_1024'
+$images = $cacheImages
+if ($Redownload) {
+    # Keep the current cache intact until a complete fresh download succeeds.
+    $images = Join-Path $dataset ("_ffhq_redownload_seed{0}_{1}" -f $Seed, $total)
+}
 New-Item -ItemType Directory -Path $images -Force | Out-Null
 
 if (Test-Path -LiteralPath $idsPath) {
@@ -109,6 +115,25 @@ Write-Host ("Final: {0}/{1} valid PNGs, {2:N2} GiB" -f $valid, $total, ($bytes /
 if ($valid -ne $total) { throw 'Some images are missing or invalid. Re-run this script to resume.' }
 if (Test-Path -LiteralPath $config) { Remove-Item -LiteralPath $config -Force }
 
+if ($Redownload) {
+    New-Item -ItemType Directory -Path $cacheImages -Force | Out-Null
+    foreach ($id in $ids) {
+        $name = '{0:D5}.png' -f $id
+        $fresh = Join-Path $images $name
+        $cached = Join-Path $cacheImages $name
+        if (-not (Test-Path -LiteralPath $cached -PathType Leaf) -or
+            (Get-FileHash -LiteralPath $fresh).Hash -ne (Get-FileHash -LiteralPath $cached).Hash) {
+            Move-Item -LiteralPath $fresh -Destination $cached -Force
+        } else {
+            Remove-Item -LiteralPath $fresh -Force
+        }
+    }
+    if (@(Get-ChildItem -LiteralPath $images -Force).Count -eq 0) {
+        Remove-Item -LiteralPath $images
+    }
+    $images = $cacheImages
+}
+
 # Shuffle the selected IDs again to assign them to disjoint splits.
 [string[]]$names = @(Get-Content -LiteralPath $idsPath | Sort-Object | ForEach-Object { "$_.png" })
 $rng = [System.Random]::new($Seed)
@@ -141,6 +166,37 @@ if (Test-Path -LiteralPath $manifestPath) {
     Move-Item -LiteralPath $temporary -Destination $manifestPath
 }
 
+# Materialize the split into actual image directories, retaining the download cache.
+$splitRoot = $images
+foreach ($split in @('train', 'val', 'test')) {
+    $splitDir = Join-Path $splitRoot $split
+    New-Item -ItemType Directory -Path $splitDir -Force | Out-Null
+    $expected = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($name in $manifest.splits[$split]) { [void]$expected.Add($name) }
+
+    # Remove obsolete copies from a previous split only when the original is intact.
+    foreach ($file in (Get-ChildItem -LiteralPath $splitDir -File -Filter '*.png')) {
+        if ($expected.Contains($file.Name)) { continue }
+        $original = Join-Path $images $file.Name
+        if ($file.Name -notmatch '^\d{5}\.png$' -or -not (Test-Path -LiteralPath $original -PathType Leaf) -or
+            (Get-FileHash -LiteralPath $file.FullName).Hash -ne (Get-FileHash -LiteralPath $original).Hash) {
+            throw "Unexpected image in split directory: $($file.FullName)"
+        }
+        Remove-Item -LiteralPath $file.FullName -Force
+    }
+
+    foreach ($name in $manifest.splits[$split]) {
+        $source = Join-Path $images $name
+        $destination = Join-Path $splitDir $name
+        if (-not (Test-Path -LiteralPath $destination -PathType Leaf) -or
+            (Get-FileHash -LiteralPath $source).Hash -ne (Get-FileHash -LiteralPath $destination).Hash) {
+            Copy-Item -LiteralPath $source -Destination $destination -Force
+        }
+    }
+    Write-Host ("Split {0}: {1} images in {2}" -f $split, $expected.Count, $splitDir)
+}
+
 Write-Host "Manifest: $manifestPath"
 Write-Host "train=$Train val=$Val test=$Test seed=$Seed"
 Write-Host "Images: $(Join-Path $dataset 'ffhq_1024')"
+Write-Host "Split images: $splitRoot"
