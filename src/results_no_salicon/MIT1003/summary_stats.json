@@ -1,0 +1,183 @@
+{
+  "dataset": "MIT1003",
+  "num_images": 50,
+  "real_fixation_maps_used": 50,
+  "ResNet50_GradCAM": {
+    "CC": {
+      "mean": 0.3248,
+      "std": 0.1886,
+      "median": 0.3593,
+      "min": -0.1301,
+      "max": 0.6228
+    },
+    "NSS": {
+      "mean": 0.9611,
+      "std": 0.6271,
+      "median": 0.9785,
+      "min": -0.4787,
+      "max": 2.6157
+    },
+    "SIM": {
+      "mean": 0.3463,
+      "std": 0.0905,
+      "median": 0.3685,
+      "min": 0.132,
+      "max": 0.4916
+    },
+    "KL": {
+      "mean": 1.5496,
+      "std": 0.6074,
+      "median": 1.4346,
+      "min": 0.81,
+      "max": 3.8622
+    },
+    "AUC": {
+      "mean": 0.7519,
+      "std": 0.1121,
+      "median": 0.773,
+      "min": 0.3962,
+      "max": 0.9237
+    }
+  },
+  "ViT_AttentionRollout": {
+    "CC": {
+      "mean": 0.0669,
+      "std": 0.1804,
+      "median": 0.0287,
+      "min": -0.2946,
+      "max": 0.4655
+    },
+    "NSS": {
+      "mean": 0.2764,
+      "std": 0.6005,
+      "median": 0.0891,
+      "min": -0.7437,
+      "max": 1.529
+    },
+    "SIM": {
+      "mean": 0.2329,
+      "std": 0.0503,
+      "median": 0.2358,
+      "min": 0.09,
+      "max": 0.3089
+    },
+    "KL": {
+      "mean": 1.9048,
+      "std": 0.3451,
+      "median": 1.9036,
+      "min": 1.4131,
+      "max": 3.1713
+    },
+    "AUC": {
+      "mean": 0.5905,
+      "std": 0.1662,
+      "median": 0.5686,
+      "min": 0.2215,
+      "max": 0.86
+    }
+  },
+  "lowest5_ResNet50_by_CC": [
+    {
+      "image_id": "i2277207572",
+      "category": "NaturalScene",
+      "resnet_pred": "mosque",
+      "resnet_CC": -0.130139,
+      "resnet_NSS": -0.478682,
+      "resnet_SIM": 0.131954,
+      "resnet_KL": 3.862239,
+      "resnet_AUC": 0.396193
+    },
+    {
+      "image_id": "i2273330095",
+      "category": "NaturalScene",
+      "resnet_pred": "king penguin",
+      "resnet_CC": -0.053032,
+      "resnet_NSS": -0.166605,
+      "resnet_SIM": 0.204068,
+      "resnet_KL": 3.27048,
+      "resnet_AUC": 0.456907
+    },
+    {
+      "image_id": "i142662322",
+      "category": "NaturalScene",
+      "resnet_pred": "fire engine",
+      "resnet_CC": -0.017717,
+      "resnet_NSS": -0.110164,
+      "resnet_SIM": 0.169692,
+      "resnet_KL": 2.678347,
+      "resnet_AUC": 0.507034
+    },
+    {
+      "image_id": "i112041276",
+      "category": "NaturalScene",
+      "resnet_pred": "microphone",
+      "resnet_CC": 0.000232,
+      "resnet_NSS": -0.003597,
+      "resnet_SIM": 0.177026,
+      "resnet_KL": 2.465244,
+      "resnet_AUC": 0.64444
+    },
+    {
+      "image_id": "i1429004931",
+      "category": "NaturalScene",
+      "resnet_pred": "sloth bear",
+      "resnet_CC": 0.010429,
+      "resnet_NSS": 0.008871,
+      "resnet_SIM": 0.194137,
+      "resnet_KL": 2.79041,
+      "resnet_AUC": 0.607467
+    }
+  ],
+  "lowest5_ViT_by_CC": [
+    {
+      "image_id": "i1275003744",
+      "category": "NaturalScene",
+      "vit_pred": "fireboat",
+      "vit_CC": -0.294637,
+      "vit_NSS": -0.586099,
+      "vit_SIM": 0.219799,
+      "vit_KL": 1.90241,
+      "vit_AUC": 0.325517
+    },
+    {
+      "image_id": "i1182314083",
+      "category": "NaturalScene",
+      "vit_pred": "turnstile",
+      "vit_CC": -0.256073,
+      "vit_NSS": -0.743731,
+      "vit_SIM": 0.137517,
+      "vit_KL": 2.692207,
+      "vit_AUC": 0.221494
+    },
+    {
+      "image_id": "i2079551712",
+      "category": "NaturalScene",
+      "vit_pred": "shopping cart",
+      "vit_CC": -0.175232,
+      "vit_NSS": -0.371953,
+      "vit_SIM": 0.229983,
+      "vit_KL": 1.98052,
+      "vit_AUC": 0.371701
+    },
+    {
+      "image_id": "i142662322",
+      "category": "NaturalScene",
+      "vit_pred": "fire engine",
+      "vit_CC": -0.157882,
+      "vit_NSS": -0.692419,
+      "vit_SIM": 0.089979,
+      "vit_KL": 3.17126,
+      "vit_AUC": 0.237731
+    },
+    {
+      "image_id": "i1308677325",
+      "category": "NaturalScene",
+      "vit_pred": "valley",
+      "vit_CC": -0.125309,
+      "vit_NSS": -0.279814,
+      "vit_SIM": 0.26341,
+      "vit_KL": 1.701009,
+      "vit_AUC": 0.443952
+    }
+  ]
+}
