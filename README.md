@@ -82,7 +82,21 @@ runs/<original-run-name>/
   status.json
 ```
 
-The six run folders contain approximately 6.72 GiB of data. They are local files, **not tracked by Git** (see `.gitignore`); cloning this branch does not download them. Copy the original run folders into `runs/` to use them on another machine, or reproduce training using the commands below. The tracked final metric tables and figures remain available under `reports/final/`.
+The six run folders contain approximately 6.72 GiB of data and are **not tracked by Git**. Both models' complete training outputs and checkpoints are distributed as six ZIP assets (approximately 1.54 GiB total) in the [PA-SFIR 100K Runs Release](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/tag/pasfir-100k-runs).
+
+For a fresh checkout, download the ZIP files you need from the release and extract them directly into `runs/`. The ZIPs retain the original folder names, so the checkpoint links above and Demo commands work without renaming any files. The release also provides `SHA256SUMS.txt` for archive verification. The tracked final metric tables and figures remain available under `reports/final/`.
+
+To download all six archives using GitHub CLI (from the repository root):
+
+```powershell
+gh release download pasfir-100k-runs --repo milin-chang/NYCU-2026-FALL-Multimedia --pattern "*.zip" --dir release_assets
+New-Item -ItemType Directory -Path runs -Force | Out-Null
+Get-ChildItem release_assets -Filter "*.zip" | ForEach-Object {
+    Expand-Archive -LiteralPath $_.FullName -DestinationPath runs
+}
+```
+
+The extraction commands are for a fresh checkout; skip extracting files that already exist in your local `runs/` directory. Original FFHQ input images are still obtained separately.
 
 ## Reproduce on Windows
 
