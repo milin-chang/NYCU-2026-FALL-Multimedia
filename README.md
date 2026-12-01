@@ -54,16 +54,16 @@ The six image plates use the same held-out images and matched crop coordinates. 
 
 ## Local experiment runs and checkpoints
 
-The original six completed 100K experiments are available in the local PA-SFIR worktree under `runs/`. Each folder retains its original experiment name and all saved artifacts.
+Download any of the six complete 100K experiments from the release using the links below. Extract each ZIP into `runs/` to restore its original folder name and all saved artifacts. The best checkpoint is included inside each ZIP, at the local path shown in the last column.
 
-| Condition | Model | Generator scale | Local run | Best weights |
+| Condition | Model | Generator scale | Download complete run | Best checkpoint (after extraction) |
 |---|---|---:|---|---|
-| Bicubic ×4 | SwinIR-S | 4 | [Run folder](runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x4_baseline_100000steps/) | [best.pth](runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x4_baseline_100000steps/checkpoints/best.pth) |
-| Bicubic ×4 | PA-SFIR | 4 | [Run folder](runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x4_pa_convattn_centered_wavelet_w32_100000steps/) | [best.pth](runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x4_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth) |
-| Bicubic ×8 | SwinIR-S | 8 | [Run folder](runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x8_baseline_100000steps/) | [best.pth](runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x8_baseline_100000steps/checkpoints/best.pth) |
-| Bicubic ×8 | PA-SFIR | 8 | [Run folder](runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x8_pa_convattn_centered_wavelet_w32_100000steps/) | [best.pth](runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x8_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth) |
-| ×16 degradation | SwinIR-S | 4 | [Run folder](runs/replacestl_wavelet_x16_mixed_loss_100k_20261130_bicubic_x16_degraded_baseline_100000steps/) | [best.pth](runs/replacestl_wavelet_x16_mixed_loss_100k_20261130_bicubic_x16_degraded_baseline_100000steps/checkpoints/best.pth) |
-| ×16 degradation | PA-SFIR | 4 | [Run folder](runs/replacestl_wavelet_x16_w32_p256_l1_100k_20261130_bicubic_x16_degraded_pa_convattn_centered_wavelet_w32_100000steps/) | [best.pth](runs/replacestl_wavelet_x16_w32_p256_l1_100k_20261130_bicubic_x16_degraded_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth) |
+| Bicubic ×4 | SwinIR-S | 4 | [Download ZIP (275 MiB)](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/bicubic-x4-swinir-s-100k.zip) | `runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x4_baseline_100000steps/checkpoints/best.pth` |
+| Bicubic ×4 | PA-SFIR | 4 | [Download ZIP (279 MiB)](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/bicubic-x4-pa-sfir-100k.zip) | `runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x4_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth` |
+| Bicubic ×8 | SwinIR-S | 8 | [Download ZIP (266 MiB)](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/bicubic-x8-swinir-s-100k.zip) | `runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x8_baseline_100000steps/checkpoints/best.pth` |
+| Bicubic ×8 | PA-SFIR | 8 | [Download ZIP (271 MiB)](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/bicubic-x8-pa-sfir-100k.zip) | `runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x8_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth` |
+| ×16 degradation | SwinIR-S | 4 | [Download ZIP (242 MiB)](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/degradation-x16-swinir-s-100k.zip) | `runs/replacestl_wavelet_x16_mixed_loss_100k_20261130_bicubic_x16_degraded_baseline_100000steps/checkpoints/best.pth` |
+| ×16 degradation | PA-SFIR | 4 | [Download ZIP (244 MiB)](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/degradation-x16-pa-sfir-100k.zip) | `runs/replacestl_wavelet_x16_w32_p256_l1_100k_20261130_bicubic_x16_degraded_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth` |
 
 All six `best.pth` checkpoints correspond to 100,000 training steps. Each run has the following layout:
 
@@ -84,7 +84,7 @@ runs/<original-run-name>/
 
 The six run folders contain approximately 6.72 GiB of data and are **not tracked by Git**. Both models' complete training outputs and checkpoints are distributed as six ZIP assets (approximately 1.54 GiB total) in the [PA-SFIR 100K Runs Release](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/tag/pasfir-100k-runs).
 
-For a fresh checkout, download the ZIP files you need from the release and extract them directly into `runs/`. The ZIPs retain the original folder names, so the checkpoint links above and Demo commands work without renaming any files. The release also provides `SHA256SUMS.txt` for archive verification. The tracked final metric tables and figures remain available under `reports/final/`.
+For a fresh checkout, download the ZIP files you need from the release and extract them directly into `runs/`. The ZIPs retain the original folder names, so the checkpoint paths above and Demo commands work without renaming any files. The release also provides `SHA256SUMS.txt` for archive verification. The tracked final metric tables and figures remain available under `reports/final/`.
 
 To download all six archives using GitHub CLI (from the repository root):
 
