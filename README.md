@@ -38,6 +38,22 @@ All final models had their best validation PSNR at 100K. PA-SFIR led all four ta
 
 See [machine-readable metrics](reports/final/metrics.json), the six folders under `reports/final/x4`, `x8` and `x16` (original specs with machine-local paths relativized, validation means and test per-image CSV), and [selected comparison cases](reports/final/matched_selection_details.json).
 
+### Numerical plots (100K training steps)
+
+The convergence curves use the 125-image validation split at each 10K checkpoint. The final bars show the eight metrics on the separate 125-image held-out test split.
+
+| Condition | Eight-metric validation curves | Training loss and learning rate | Final test metric bars |
+|---|---|---|---|
+| Bicubic ×4 | [Convergence curves](reports/final/figures/x4_validation_trend_100k.png) | [Training curves](reports/final/figures/x4_training_convergence_100k.png) | [Bar chart](reports/final/figures/x4_final_evaluation_100k_bars.png) |
+| Bicubic ×8 | [Convergence curves](reports/final/figures/x8_validation_trend_100k.png) | [Training curves](reports/final/figures/x8_training_convergence_100k.png) | [Bar chart](reports/final/figures/x8_final_evaluation_100k_bars.png) |
+| ×16 degradation | [Convergence curves](reports/final/figures/validation_trend_100k.png) | [Training curves](reports/final/figures/training_convergence_100k.png) | [Bar chart](reports/final/figures/final_evaluation_100k_bars.svg) |
+
+**Model efficiency:** [Parameter count, inference latency, memory and MACs](reports/final/figures/efficiency_comparison_100k_bars.svg) and [benchmark data](reports/final/figures/inference_vs_swinir_100k.json).
+
+The efficiency benchmark used 256×256 model input on RTX 5070 Ti with concurrent training: estimated MACs increased, while parameters, measured median latency and additional forward memory decreased. Do not treat it as an idle-GPU benchmark.
+
+## Figures
+
 ### Visual comparisons (100K checkpoints)
 
 Open the matched full-image and enlarged local-detail comparisons for each condition below. Both models use the same input images and crop coordinates.
@@ -48,16 +64,7 @@ Open the matched full-image and enlarged local-detail comparisons for each condi
 | ×8 | [View full images](reports/final/figures/x8_matched_full_100k.png) | [View enlarged details](reports/final/figures/x8_matched_local_100k.png) |
 | ×16 degradation | [View full images](reports/final/figures/x16_matched_full_100k.png) | [View enlarged details](reports/final/figures/x16_matched_local_100k.png) |
 
-[View the ×16 final evaluation bar chart](reports/final/figures/final_evaluation_100k_bars.svg).
-
 The six image plates use the same held-out images and matched crop coordinates. They are deliberately favorable examples, not a random sample. FFHQ images originate from the [FFHQ dataset](https://github.com/NVlabs/ffhq-dataset); underlying images are subject to their individual licenses.
-
-## Figures
-
-- [×16 validation convergence](reports/final/figures/validation_trend_100k.png) and [training loss / schedule](reports/final/figures/training_convergence_100k.png)
-- [Efficiency bars](reports/final/figures/efficiency_comparison_100k_bars.svg) and [benchmark data](reports/final/figures/inference_vs_swinir_100k.json)
-
-The efficiency benchmark used 256×256 model input on RTX 5070 Ti with concurrent training: estimated MACs increased, while parameters, measured median latency and additional forward memory decreased. Do not treat it as an idle-GPU benchmark.
 
 ## Local experiment runs and checkpoints
 
