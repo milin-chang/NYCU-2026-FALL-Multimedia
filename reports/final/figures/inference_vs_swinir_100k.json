@@ -1,0 +1,102 @@
+{
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "precision": "BF16",
+  "batch": 1,
+  "checkpoint_step": 100000,
+  "weights": "EMA",
+  "LR_size": [
+    256,
+    256
+  ],
+  "output_size": [
+    1024,
+    1024
+  ],
+  "concurrent_training": true,
+  "test_image_names": [
+    "00051.png",
+    "00061.png",
+    "00513.png",
+    "00739.png"
+  ],
+  "samples_per_model": 12,
+  "latency_measurement": "Interleaved synchronized wall-clock forward, excludes load and warmup",
+  "memory_definition": "Max additional PyTorch allocated memory for forward, excludes already-loaded models and inputs",
+  "MACs_definition": "Estimated convolution, linear and attention matmul MACs; excludes pooling, normalization and elementwise operations",
+  "results": {
+    "SwinIR-S": {
+      "parameters": 929628,
+      "buffer_MiB": 12.75,
+      "estimated_MACs": 69799772160,
+      "median_ms": 202.4225000059232,
+      "latency_q25_ms": 200.1032250263961,
+      "latency_q75_ms": 204.8767000087537,
+      "incremental_peak_MiB": 324.59375,
+      "samples_ms": [
+        249.99989999923855,
+        238.91250003362074,
+        200.08169999346137,
+        202.00029999250546,
+        205.4080000380054,
+        199.6740999747999,
+        200.11040003737435,
+        204.6995999990031,
+        204.6573999687098,
+        202.84470001934096,
+        195.18879998940974,
+        200.9663000353612
+      ],
+      "samples_peak_MiB": [
+        320.59375,
+        320.59375,
+        320.59375,
+        324.59375,
+        324.59375,
+        324.59375,
+        324.59375,
+        324.59375,
+        324.59375,
+        324.59375,
+        324.59375,
+        324.59375
+      ]
+    },
+    "W32 P256": {
+      "parameters": 821081,
+      "buffer_MiB": 64.0,
+      "estimated_MACs": 91164468480,
+      "median_ms": 131.44099997589365,
+      "latency_q25_ms": 114.20217499835417,
+      "latency_q75_ms": 146.69752496411093,
+      "incremental_peak_MiB": 202.28173828125,
+      "samples_ms": [
+        138.40380002511665,
+        118.13359998632222,
+        136.93330000387505,
+        154.07580003375188,
+        155.78700002515689,
+        55.291099997702986,
+        114.97749999398366,
+        152.79899997403845,
+        144.66369996080175,
+        111.8762000114657,
+        90.98399995127693,
+        125.94869994791225
+      ],
+      "samples_peak_MiB": [
+        198.53173828125,
+        198.53173828125,
+        202.28173828125,
+        202.28173828125,
+        202.28173828125,
+        202.28173828125,
+        202.28173828125,
+        202.28173828125,
+        202.28173828125,
+        202.28173828125,
+        202.28173828125,
+        202.28173828125
+      ]
+    }
+  }
+}

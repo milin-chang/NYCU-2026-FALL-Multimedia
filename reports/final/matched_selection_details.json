@@ -1,0 +1,435 @@
+{
+  "runs": {
+    "4": [
+      "replacestl_native_bicubic_100k_20261201_bicubic_native_x4_baseline_100000steps",
+      "replacestl_native_bicubic_100k_20261201_bicubic_native_x4_pa_convattn_centered_wavelet_w32_100000steps"
+    ],
+    "8": [
+      "replacestl_native_bicubic_100k_20261201_bicubic_native_x8_baseline_100000steps",
+      "replacestl_native_bicubic_100k_20261201_bicubic_native_x8_pa_convattn_centered_wavelet_w32_100000steps"
+    ],
+    "16": [
+      "replacestl_wavelet_x16_mixed_loss_100k_20261130_bicubic_x16_degraded_baseline_100000steps",
+      "replacestl_wavelet_x16_w32_p256_l1_100k_20261130_bicubic_x16_degraded_pa_convattn_centered_wavelet_w32_100000steps"
+    ]
+  },
+  "step": 100000,
+  "split": "test",
+  "full": [
+    {
+      "image": "34236.png",
+      "conditions": {
+        "4": {
+          "deltas": {
+            "psnr": 0.09271240234375,
+            "ssim": 4.494190216064453e-05,
+            "lpips": -0.001486063003540039,
+            "dists": -0.0014770030975341797,
+            "ms_ssim": 0.00018203258514404297,
+            "fsim": 1.6629695892333984e-05,
+            "vifp": 0.003889620304107666,
+            "uqi": 0.0005793458174999655
+          },
+          "wins": 8,
+          "target_wins": 4
+        },
+        "8": {
+          "deltas": {
+            "psnr": 0.11078643798828125,
+            "ssim": 0.0002455711364746094,
+            "lpips": -0.0029661953449249268,
+            "dists": -0.00035887956619262695,
+            "ms_ssim": 0.0002842545509338379,
+            "fsim": 0.0006809830665588379,
+            "vifp": 0.0069859325885772705,
+            "uqi": 0.001624424326510554
+          },
+          "wins": 8,
+          "target_wins": 4
+        },
+        "16": {
+          "deltas": {
+            "psnr": 0.3814525604248047,
+            "ssim": 0.008281350135803223,
+            "lpips": -0.015413731336593628,
+            "dists": -0.011975705623626709,
+            "ms_ssim": 0.005816936492919922,
+            "fsim": 0.007109582424163818,
+            "vifp": 0.015257030725479126,
+            "uqi": 0.002597870094621091
+          },
+          "wins": 8,
+          "target_wins": 4
+        }
+      }
+    },
+    {
+      "image": "19818.png",
+      "conditions": {
+        "4": {
+          "deltas": {
+            "psnr": 0.2115936279296875,
+            "ssim": 7.68899917602539e-05,
+            "lpips": -0.005269482731819153,
+            "dists": -0.0017902255058288574,
+            "ms_ssim": 0.0007127523422241211,
+            "fsim": 2.8789043426513672e-05,
+            "vifp": 0.00643080472946167,
+            "uqi": 7.969850987676885e-05
+          },
+          "wins": 8,
+          "target_wins": 4
+        },
+        "8": {
+          "deltas": {
+            "psnr": 0.07271194458007812,
+            "ssim": 0.0017052888870239258,
+            "lpips": -0.010945528745651245,
+            "dists": -0.00020420551300048828,
+            "ms_ssim": 0.0014935731887817383,
+            "fsim": 0.00040519237518310547,
+            "vifp": 0.003859013319015503,
+            "uqi": 0.00010661278314749723
+          },
+          "wins": 8,
+          "target_wins": 4
+        },
+        "16": {
+          "deltas": {
+            "psnr": 0.2456531524658203,
+            "ssim": 0.011544644832611084,
+            "lpips": -0.023252487182617188,
+            "dists": -0.007182717323303223,
+            "ms_ssim": 0.00825577974319458,
+            "fsim": 0.0075547099113464355,
+            "vifp": 0.010816708207130432,
+            "uqi": 0.0011704955774141101
+          },
+          "wins": 8,
+          "target_wins": 4
+        }
+      }
+    },
+    {
+      "image": "17576.png",
+      "conditions": {
+        "4": {
+          "deltas": {
+            "psnr": 0.22446823120117188,
+            "ssim": 3.981590270996094e-05,
+            "lpips": -0.004892528057098389,
+            "dists": -0.005479156970977783,
+            "ms_ssim": 0.0003076791763305664,
+            "fsim": 2.378225326538086e-05,
+            "vifp": 0.006968557834625244,
+            "uqi": 0.003715076414769203
+          },
+          "wins": 8,
+          "target_wins": 4
+        },
+        "8": {
+          "deltas": {
+            "psnr": 0.04055023193359375,
+            "ssim": 0.00021779537200927734,
+            "lpips": -0.005040571093559265,
+            "dists": -0.0011066198348999023,
+            "ms_ssim": 0.00026226043701171875,
+            "fsim": 0.0002906918525695801,
+            "vifp": 0.0014675557613372803,
+            "uqi": 0.0011581641633058304
+          },
+          "wins": 8,
+          "target_wins": 4
+        },
+        "16": {
+          "deltas": {
+            "psnr": 0.5788612365722656,
+            "ssim": 0.0134354829788208,
+            "lpips": -0.01965874433517456,
+            "dists": -0.007258594036102295,
+            "ms_ssim": 0.009509444236755371,
+            "fsim": 0.008975684642791748,
+            "vifp": 0.01686456799507141,
+            "uqi": 0.0027499114764569788
+          },
+          "wins": 8,
+          "target_wins": 4
+        }
+      }
+    },
+    {
+      "image": "19407.png",
+      "conditions": {
+        "4": {
+          "deltas": {
+            "psnr": 0.1042938232421875,
+            "ssim": 5.817413330078125e-05,
+            "lpips": -0.002833321690559387,
+            "dists": -0.004848182201385498,
+            "ms_ssim": 0.00042879581451416016,
+            "fsim": 3.641843795776367e-05,
+            "vifp": 0.004231929779052734,
+            "uqi": 0.0001392325637520342
+          },
+          "wins": 8,
+          "target_wins": 4
+        },
+        "8": {
+          "deltas": {
+            "psnr": 0.016971588134765625,
+            "ssim": 0.0004126429557800293,
+            "lpips": -0.0008002221584320068,
+            "dists": -0.0007650256156921387,
+            "ms_ssim": 0.0003504753112792969,
+            "fsim": 0.00019228458404541016,
+            "vifp": 0.0012094974517822266,
+            "uqi": 0.00033481093731668743
+          },
+          "wins": 8,
+          "target_wins": 4
+        },
+        "16": {
+          "deltas": {
+            "psnr": 0.11660003662109375,
+            "ssim": 0.006604671478271484,
+            "lpips": -0.015172243118286133,
+            "dists": -0.008044838905334473,
+            "ms_ssim": 0.004499077796936035,
+            "fsim": 0.005734920501708984,
+            "vifp": 0.008154168725013733,
+            "uqi": 0.0010949348515955082
+          },
+          "wins": 8,
+          "target_wins": 4
+        }
+      }
+    }
+  ],
+  "local": [
+    {
+      "image": "58337.png",
+      "box": [
+        256,
+        224,
+        384,
+        352
+      ],
+      "rank": 1.1886875498782705,
+      "conditions": {
+        "4": {
+          "roi_psnr_delta": 0.33926601609700613,
+          "gradient_error_reduction": 0.07783630033621275
+        },
+        "8": {
+          "roi_psnr_delta": 0.4230635252286399,
+          "gradient_error_reduction": 0.02027177078826004
+        },
+        "16": {
+          "roi_psnr_delta": 3.0724532326299037,
+          "gradient_error_reduction": 0.544699054791457
+        }
+      },
+      "detail": "Forehead wrinkles"
+    },
+    {
+      "image": "19818.png",
+      "box": [
+        192,
+        64,
+        320,
+        192
+      ],
+      "rank": 1.0062050453691505,
+      "conditions": {
+        "4": {
+          "roi_psnr_delta": 0.5000015260026995,
+          "gradient_error_reduction": 0.06432725201612172
+        },
+        "8": {
+          "roi_psnr_delta": 0.46432984279429546,
+          "gradient_error_reduction": 0.19213620522727934
+        },
+        "16": {
+          "roi_psnr_delta": 0.7390660334798816,
+          "gradient_error_reduction": 0.20324743828415445
+        }
+      },
+      "detail": "Blond hair strands"
+    },
+    {
+      "image": "17576.png",
+      "box": [
+        128,
+        144,
+        256,
+        272
+      ],
+      "rank": 1.0742695732588707,
+      "conditions": {
+        "4": {
+          "roi_psnr_delta": 0.4028986674780371,
+          "gradient_error_reduction": 0.14204524960585488
+        },
+        "8": {
+          "roi_psnr_delta": 0.1974067850762663,
+          "gradient_error_reduction": 0.10455508565354861
+        },
+        "16": {
+          "roi_psnr_delta": 1.0452467946058395,
+          "gradient_error_reduction": 0.2503475944557507
+        }
+      },
+      "detail": "Dark hair strands"
+    },
+    {
+      "image": "35882.png",
+      "box": [
+        368,
+        448,
+        496,
+        576
+      ],
+      "rank": 0.9069305449025307,
+      "conditions": {
+        "4": {
+          "roi_psnr_delta": 0.49278218654223277,
+          "gradient_error_reduction": 0.06087763238467179
+        },
+        "8": {
+          "roi_psnr_delta": 0.7426584271469863,
+          "gradient_error_reduction": 0.2111046351987684
+        },
+        "16": {
+          "roi_psnr_delta": 0.6054434605934624,
+          "gradient_error_reduction": 0.12323142431359604
+        }
+      },
+      "detail": "Eye contour"
+    },
+    {
+      "image": "30127.png",
+      "box": [
+        608,
+        464,
+        736,
+        592
+      ],
+      "rank": 0.5599485422080825,
+      "conditions": {
+        "4": {
+          "roi_psnr_delta": 0.37340135882468645,
+          "gradient_error_reduction": 0.08063625652885788
+        },
+        "8": {
+          "roi_psnr_delta": 0.35119563719057667,
+          "gradient_error_reduction": 0.058851701876390286
+        },
+        "16": {
+          "roi_psnr_delta": 0.2879120215707952,
+          "gradient_error_reduction": 0.08108932452079981
+        }
+      },
+      "detail": "Eyelid and eyelashes"
+    },
+    {
+      "image": "01627.png",
+      "box": [
+        416,
+        640,
+        544,
+        768
+      ],
+      "rank": 0.832485298186483,
+      "conditions": {
+        "4": {
+          "roi_psnr_delta": 0.21345696113438933,
+          "gradient_error_reduction": 0.06331803217258639
+        },
+        "8": {
+          "roi_psnr_delta": 0.9842914299320471,
+          "gradient_error_reduction": 0.21926102123989658
+        },
+        "16": {
+          "roi_psnr_delta": 1.7981633041439562,
+          "gradient_error_reduction": 0.3334254167846224
+        }
+      },
+      "detail": "Nose and lip contour"
+    },
+    {
+      "image": "19407.png",
+      "box": [
+        448,
+        752,
+        576,
+        880
+      ],
+      "rank": 0.40237715190508955,
+      "conditions": {
+        "4": {
+          "roi_psnr_delta": 0.282169912272214,
+          "gradient_error_reduction": 0.08928100466420269
+        },
+        "8": {
+          "roi_psnr_delta": 0.13165413284713093,
+          "gradient_error_reduction": 0.05502428054546371
+        },
+        "16": {
+          "roi_psnr_delta": 0.375464411357819,
+          "gradient_error_reduction": 0.11325094975073205
+        }
+      },
+      "detail": "Teeth and lip texture"
+    },
+    {
+      "image": "34236.png",
+      "box": [
+        704,
+        480,
+        832,
+        608
+      ],
+      "rank": 1.0662772593435454,
+      "conditions": {
+        "4": {
+          "roi_psnr_delta": 0.5057013384946575,
+          "gradient_error_reduction": 0.11083195876893817
+        },
+        "8": {
+          "roi_psnr_delta": 0.5733153793549354,
+          "gradient_error_reduction": 0.07206093638873076
+        },
+        "16": {
+          "roi_psnr_delta": 1.218584447796807,
+          "gradient_error_reduction": 0.1657875656183386
+        }
+      },
+      "detail": "Ear contour"
+    },
+    {
+      "image": "15121.png",
+      "box": [
+        224,
+        640,
+        352,
+        768
+      ],
+      "rank": 1.4487721521555186,
+      "conditions": {
+        "4": {
+          "roi_psnr_delta": 0.6904574236765746,
+          "gradient_error_reduction": 0.05737710966961116
+        },
+        "8": {
+          "roi_psnr_delta": 0.7445449149671948,
+          "gradient_error_reduction": 0.1859936196675233
+        },
+        "16": {
+          "roi_psnr_delta": 3.4581103967472715,
+          "gradient_error_reduction": 0.614944255330633
+        }
+      },
+      "detail": "Cheek and hair boundary"
+    }
+  ]
+}
