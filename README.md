@@ -38,19 +38,26 @@ All final models had their best validation PSNR at 100K. PA-SFIR led all four ta
 
 See [machine-readable metrics](reports/final/metrics.json), the six folders under `reports/final/x4`, `x8` and `x16` (original specs with machine-local paths relativized, validation means and test per-image CSV), and [selected comparison cases](reports/final/matched_selection_details.json).
 
+### Visual comparisons (100K checkpoints)
+
+Open the matched full-image and enlarged local-detail comparisons for each condition below. Both models use the same input images and crop coordinates.
+
+| Condition | Full-image comparison | Nine local-detail crops |
+|---|---|---|
+| ×4 | [View full images](reports/final/figures/x4_matched_full_100k.png) | [View enlarged details](reports/final/figures/x4_matched_local_100k.png) |
+| ×8 | [View full images](reports/final/figures/x8_matched_full_100k.png) | [View enlarged details](reports/final/figures/x8_matched_local_100k.png) |
+| ×16 degradation | [View full images](reports/final/figures/x16_matched_full_100k.png) | [View enlarged details](reports/final/figures/x16_matched_local_100k.png) |
+
+[View the ×16 final evaluation bar chart](reports/final/figures/final_evaluation_100k_bars.svg).
+
+The six image plates use the same held-out images and matched crop coordinates. They are deliberately favorable examples, not a random sample. FFHQ images originate from the [FFHQ dataset](https://github.com/NVlabs/ffhq-dataset); underlying images are subject to their individual licenses.
+
 ## Figures
 
-| Condition | Full images | Nine matched local crops |
-|---|---|---|
-| ×4 | [PNG](reports/final/figures/x4_matched_full_100k.png) | [PNG](reports/final/figures/x4_matched_local_100k.png) |
-| ×8 | [PNG](reports/final/figures/x8_matched_full_100k.png) | [PNG](reports/final/figures/x8_matched_local_100k.png) |
-| ×16 degradation | [PNG](reports/final/figures/x16_matched_full_100k.png) | [PNG](reports/final/figures/x16_matched_local_100k.png) |
-
 - [×16 validation convergence](reports/final/figures/validation_trend_100k.png) and [training loss / schedule](reports/final/figures/training_convergence_100k.png)
-- [×16 final evaluation bars](reports/final/figures/final_evaluation_100k_bars.svg)
 - [Efficiency bars](reports/final/figures/efficiency_comparison_100k_bars.svg) and [benchmark data](reports/final/figures/inference_vs_swinir_100k.json)
 
-The six image plates use the same held-out images and matched crop coordinates. They are deliberately favorable examples, not a random sample. FFHQ images originate from the [FFHQ dataset](https://github.com/NVlabs/ffhq-dataset); underlying images are subject to their individual licenses. The efficiency benchmark used 256×256 model input on RTX 5070 Ti with concurrent training: estimated MACs increased, while parameters, measured median latency and additional forward memory decreased. Do not treat it as an idle-GPU benchmark.
+The efficiency benchmark used 256×256 model input on RTX 5070 Ti with concurrent training: estimated MACs increased, while parameters, measured median latency and additional forward memory decreased. Do not treat it as an idle-GPU benchmark.
 
 ## Local experiment runs and checkpoints
 
