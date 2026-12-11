@@ -1,25 +1,90 @@
-# PA-SFIR
+# PA-SFIR: Perception-Aware Spatial-Frequency Image Restoration
 
-**Perception-Aware Spatial-Frequency Image Restoration** — lightweight face super-resolution based on SwinIR-S. This branch contains the final model and its reproducible comparison with SwinIR-S; it intentionally excludes earlier pilots and ablation variants.
+<p align="center">
+  <strong>Lightweight face super-resolution with spatial and frequency-aware features</strong><br>
+  NYCU Multimedia · Final Project
+</p>
+
+<p align="center">
+  <a href="#method">Architecture</a> &nbsp;|&nbsp;
+  <a href="#final-evaluation-125-test-images">Results</a> &nbsp;|&nbsp;
+  <a href="#visual-results">Visual Results</a> &nbsp;|&nbsp;
+  <a href="#model-zoo">Pretrained Models</a> &nbsp;|&nbsp;
+  <a href="#quick-start">Quick Start</a> &nbsp;|&nbsp;
+  <a href="https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/tag/pasfir-100k-runs">Release</a>
+</p>
+
+<p align="center">
+  <a href="docs/teaser.png"><img src="docs/teaser.png" width="940" alt="PA-SFIR and SwinIR-S compared on the same hair region under three degradation conditions"></a>
+</p>
+<p align="center"><em>Selected FFHQ example: the same hair region, evaluated at ×4, ×8 and ×16 degradation with fixed 100K checkpoints. Click to enlarge.</em></p>
+
+---
+
+## Overview
+
+PA-SFIR is a lightweight face super-resolution model built on SwinIR-S. We replace most Swin Transformer layers with partial convolutional attention and spatial-frequency feed-forward blocks, while retaining shifted-window attention for contextual modeling. The aim is to preserve fine facial structure and visual information without sacrificing general reconstruction quality.
+
+**Highlights**
+
+- **Spatial-frequency feature learning:** centered multiscale spatial modulation and Haar-wavelet high-frequency corrections.
+- **Consistent target-metric gains:** PA-SFIR improves MS-SSIM, FSIM, VIFp and UQI in all three tested degradation conditions.
+- **General image quality:** 23 of 24 aggregate metric comparisons favor PA-SFIR; DISTS is slightly worse at ×8.
+- **Lightweight backbone:** for the tested ×4 generator, 11.68% fewer trainable parameters, with lower measured latency and incremental forward memory. Estimated MACs increase; see the [efficiency benchmark](#efficiency).
+- **Reproducible experiments:** six complete 100K runs, checkpoints every 10K steps, per-image evaluation reports and ready-to-run inference commands.
 
 ## Method
 
-PA-SFIR retains one 32×32 shifted-window Swin Transformer layer in each of four residual groups and replaces the other five layers with partial convolutional attention and spatial-frequency feed-forward blocks. A centered multiscale spatial gain guides convolutional attention and Haar-wavelet high-frequency corrections. The model uses an efficient fused attention implementation on CUDA and a compatible CPU fallback. The training strategy uses the complete prepared LR face image for PA-SFIR, rather than random P64 crops.
+PA-SFIR preserves the residual SwinIR-S backbone and uses three complementary feature-processing mechanisms:
 
-- [PA-SFIR architecture diagram (scale-independent backbone)](docs/architecture.svg)
-- SwinIR-S: W8, 4 groups × 6 STL, 60 channels.
-- PA-SFIR: W32, 4 groups × (1 STL + 5 PA-SF blocks), 60 channels.
-- Inspiration: [SwinIR (ICCVW 2021)](https://github.com/JingyunLiang/SwinIR), [SAFMN (ICCV 2023)](https://openaccess.thecvf.com/content/ICCV2023/html/Sun_Spatially-Adaptive_Feature_Modulation_for_Efficient_Image_Super-Resolution_ICCV_2023_paper.html), ESC (ICCV 2025), and [WaveFace (CVPR 2024)](https://openaccess.thecvf.com/content/CVPR2024/papers/Miao_WaveFace_Authentic_Face_Restoration_with_Efficient_Frequency_Recovery_CVPR_2024_paper.pdf). The implementation is derived from the local project’s SwinIR/KAIR and modified blocks, not a reproduction of those three papers as complete models.
+1. **Window attention (W32):** one 32×32 shifted-window Swin Transformer layer per residual group captures contextual features. A fused CUDA attention path is provided, with a compatible CPU fallback.
+2. **PA-guided ConvAttn:** partial convolutional attention with a centered, multiscale spatial feature gain.
+3. **Spatial-frequency FFN:** Haar DWT/IDWT-based low- and high-frequency feature processing, including modulated high-frequency residual corrections.
 
-## Experimental protocol
+| Backbone | Channels | Residual groups | Layers per group |
+|---|---:|---:|---|
+| SwinIR-S | 60 | 4 | 6 STL (W8) |
+| PA-SFIR | 60 | 4 | 1 STL (W32) + 5 PA-SF blocks |
 
-| Condition | HR → native LR → model input | Generator scale | SwinIR-S patch | PA-SFIR patch |
+<details open>
+<summary><strong>PA-SFIR architecture — click to expand or collapse</strong></summary>
+<br>
+<p align="center">
+  <a href="docs/architecture.svg"><img src="docs/architecture.svg" width="850" alt="Numbered PA-SFIR model architecture"></a>
+</p>
+<p align="center"><a href="docs/architecture.svg">Open the full-resolution architecture diagram</a></p>
+</details>
+
+The backbone is shared across scales; the PixelShuffle output head is scale-specific. The design is inspired by [SwinIR (ICCVW 2021)](https://github.com/JingyunLiang/SwinIR), [SAFMN (ICCV 2023)](https://openaccess.thecvf.com/content/ICCV2023/html/Sun_Spatially-Adaptive_Feature_Modulation_for_Efficient_Image_Super-Resolution_ICCV_2023_paper.html), [ESC (ICCV 2025)](https://www.openaccess.thecvf.com/content/ICCV2025/papers/Lee_Emulating_Self-attention_with_Convolution_for_Efficient_Image_Super-Resolution_ICCV_2025_paper.pdf) and [WaveFace (CVPR 2024)](https://openaccess.thecvf.com/content/CVPR2024/papers/Miao_WaveFace_Authentic_Face_Restoration_with_Efficient_Frequency_Recovery_CVPR_2024_paper.pdf). This project adapts selected ideas rather than reproducing those complete models.
+
+## Experimental Setup
+
+We use a fixed [FFHQ](https://github.com/NVlabs/ffhq-dataset) split with 1,000 training, 125 validation and 125 held-out test images (seed 42). All six models are trained from random initialization for 100,000 steps with **L1 pixel loss only**.
+
+| Condition | HR → native LR → model input | Generator scale | SwinIR-S LR patch | PA-SFIR LR patch |
 |---|---|---:|---:|---:|
 | Bicubic ×4 | 1024 → 256 → 256 | ×4 | P64 | P256 |
 | Bicubic ×8 | 1024 → 128 → 128 | ×8 | P64 | P128 |
 | ×16 degradation + pre-upsampling | 1024 → 64 → 256 | ×4 | P64 | P256 |
 
-The third condition is **not standard native ×16 SR**. All six models were trained from random initialization for 100,000 steps, batch 1, BF16, Adam (2e-4, betas 0.9/0.999), MultiStepLR (50K, 80K, 90K, 95K; gamma 0.5), EMA 0.999, **pure L1 pixel loss**. The held-out split is 1,000 training / 125 validation / 125 test FFHQ images, seed 42. Evaluation is full RGB and uses the fixed 100K EMA checkpoint. Here P counts LR pixels, not attention window size. Different patch sizes mean the comparison measures architecture and training strategy jointly, not an architecture-only ablation.
+P denotes the LR training crop side length, not the attention window. The ×16 degradation experiment pre-upsamples the native LR to 256×256 before the ×4 generator; it is **not native ×16 super-resolution**.
+
+<details>
+<summary><strong>Training and evaluation settings</strong></summary>
+
+| Setting | Value |
+|---|---|
+| Training steps | 100,000 |
+| Batch size / precision | 1 / BF16 |
+| Optimizer | Adam, LR 2e-4, betas (0.9, 0.999) |
+| Scheduler | MultiStepLR, milestones 50K / 80K / 90K / 95K, gamma 0.5 |
+| Loss | L1 pixel loss |
+| EMA decay | 0.999 |
+| Validation / checkpoint interval | 10K steps |
+| Evaluation | Full RGB, fixed final 100K EMA weights |
+
+All final models attained their best validation PSNR at 100K. The comparison includes both the architecture and training-patch strategy, so it should not be interpreted as an architecture-only ablation.
+</details>
 
 ## Final evaluation (125 test images)
 
@@ -34,54 +99,120 @@ The third condition is **not standard native ×16 SR**. All six models were trai
 | VIFp ↑ | 0.555141 | **0.559568** | 0.369995 | **0.371311** | 0.230483 | **0.240072** |
 | UQI ↑ | 0.986998 | **0.987966** | 0.979626 | **0.980181** | 0.969801 | **0.970704** |
 
-All final models had their best validation PSNR at 100K. PA-SFIR led all four target structural/image-quality metrics (MS-SSIM, FSIM, VIFp, UQI) at each condition. DISTS worsened slightly at ×8. Results are objective image-quality metrics, not a human perceptual study.
+Bold denotes the better mean on the same 125 test images. PA-SFIR improves all four target image-quality metrics in every condition, with the largest PSNR gain under ×16 degradation (+0.278 dB). These are objective image-quality measurements, **not** statistical significance tests or a human perceptual study.
 
-See [machine-readable metrics](reports/final/metrics.json), the six folders under `reports/final/x4`, `x8` and `x16` (original specs with machine-local paths relativized, validation means and test per-image CSV), and [selected comparison cases](reports/final/matched_selection_details.json).
+[Complete metrics (JSON)](reports/final/metrics.json) · [×4 per-image reports](reports/final/x4) · [×8 per-image reports](reports/final/x8) · [×16 per-image reports](reports/final/x16)
 
-### Numerical plots (100K training steps)
+### Numerical plots
 
-The convergence curves use the 125-image validation split at each 10K checkpoint. The final bars show the eight metrics on the separate 125-image held-out test split.
+The convergence curves use the 125-image validation split at each 10K checkpoint. The final bars show the eight metrics on the separate held-out test split.
 
-| Condition | Eight-metric validation curves | Training loss and learning rate | Final test metric bars |
+| Condition | Eight-metric validation curves | Training loss & LR | Final test metric bars |
 |---|---|---|---|
-| Bicubic ×4 | [Convergence curves](reports/final/figures/x4_validation_trend_100k.png) | [Training curves](reports/final/figures/x4_training_convergence_100k.png) | [Bar chart](reports/final/figures/x4_final_evaluation_100k_bars.png) |
-| Bicubic ×8 | [Convergence curves](reports/final/figures/x8_validation_trend_100k.png) | [Training curves](reports/final/figures/x8_training_convergence_100k.png) | [Bar chart](reports/final/figures/x8_final_evaluation_100k_bars.png) |
-| ×16 degradation | [Convergence curves](reports/final/figures/validation_trend_100k.png) | [Training curves](reports/final/figures/training_convergence_100k.png) | [Bar chart](reports/final/figures/final_evaluation_100k_bars.svg) |
+| Bicubic ×4 | [Convergence](reports/final/figures/x4_validation_trend_100k.png) | [Training curves](reports/final/figures/x4_training_convergence_100k.png) | [Bar chart](reports/final/figures/x4_final_evaluation_100k_bars.png) |
+| Bicubic ×8 | [Convergence](reports/final/figures/x8_validation_trend_100k.png) | [Training curves](reports/final/figures/x8_training_convergence_100k.png) | [Bar chart](reports/final/figures/x8_final_evaluation_100k_bars.png) |
+| ×16 degradation | [Convergence](reports/final/figures/validation_trend_100k.png) | [Training curves](reports/final/figures/training_convergence_100k.png) | [Bar chart](reports/final/figures/final_evaluation_100k_bars.svg) |
 
-**Model efficiency:** [Parameter count, inference latency, memory and MACs](reports/final/figures/efficiency_comparison_100k_bars.svg) and [benchmark data](reports/final/figures/inference_vs_swinir_100k.json).
+<p align="center"><a href="reports/final/figures/final_evaluation_100k_bars.svg"><img src="reports/final/figures/final_evaluation_100k_bars.png" width="820" alt="Final eight-metric comparison at x16 degradation"></a></p>
 
-The efficiency benchmark used 256×256 model input on RTX 5070 Ti with concurrent training: estimated MACs increased, while parameters, measured median latency and additional forward memory decreased. Do not treat it as an idle-GPU benchmark.
+### Efficiency
 
-## Figures
+| Metric (×4 generator) | SwinIR-S | PA-SFIR | Change |
+|---|---:|---:|---:|
+| Trainable parameters | 929,628 | **821,081** | −11.68% |
+| Median inference latency | 202.42 ms | **131.44 ms** | −35.07% |
+| Additional peak forward memory | 324.59 MiB | **202.28 MiB** | −37.68% |
+| Estimated MACs | **69.80 G** | 91.16 G | +30.61% |
+| Persistent buffers | **12.75 MiB** | 64.00 MiB | +401.96% |
 
-### Visual comparisons (100K checkpoints)
+[Efficiency chart](reports/final/figures/efficiency_comparison_100k_bars.svg) · [Raw benchmark data](reports/final/figures/inference_vs_swinir_100k.json)
 
-Open the matched full-image and enlarged local-detail comparisons for each condition below. Both models use the same input images and crop coordinates.
+The benchmark uses 256×256 LR → 1024×1024 SR, batch 1, BF16, RTX 5070 Ti and 12 interleaved forward trials per model with concurrent training active. Latency excludes loading and warmup. Additional peak forward memory excludes already-loaded weights, persistent buffers and input allocations. Estimated MACs exclude pooling, normalization and elementwise operations. These results should not be interpreted as an idle-GPU benchmark or a reduction in total computation.
 
-| Condition | Full-image comparison | Nine local-detail crops |
+## Visual Results
+
+The following images compare the same LR input, SwinIR-S, PA-SFIR and HR reference.
+
+| Condition | Full images | Shared 4-metric local crops | Per-condition 4-metric crops | Original 9 local crops |
+|---|---|---|---|---|
+| Bicubic ×4 | [Full comparison](reports/final/figures/x4_matched_full_100k.png) | [Matched four](reports/final/figures/x4_four_metric_face_matched_100k.png) | [Face-focused four](reports/final/figures/x4_four_metric_face_local_100k.png) | [Nine crops](reports/final/figures/x4_matched_local_100k.png) |
+| Bicubic ×8 | [Full comparison](reports/final/figures/x8_matched_full_100k.png) | [Matched four](reports/final/figures/x8_four_metric_face_matched_100k.png) | [Face-focused four](reports/final/figures/x8_four_metric_face_local_100k.png) | [Nine crops](reports/final/figures/x8_matched_local_100k.png) |
+| ×16 degradation | [Full comparison](reports/final/figures/x16_matched_full_100k.png) | [Matched four](reports/final/figures/x16_four_metric_face_matched_100k.png) | [Face-focused four](reports/final/figures/x16_four_metric_face_local_100k.png) | [Nine crops](reports/final/figures/x16_matched_local_100k.png) |
+
+The four-metric plates show one 192×192 crop for each of MS-SSIM, FSIM, VIFp and UQI, with measured local scores and their differences. Candidate crops were scored on a fixed central grid (30 per image, 3,750 per condition), then selected from high-gain examples and visually screened for facial features or hair rather than background, text and eyeglass frames. The matched plates use identical image IDs and coordinates across the three conditions.
+
+<p align="center"><a href="reports/final/figures/x16_four_metric_face_local_100k.png"><img src="reports/final/figures/x16_four_metric_face_local_100k.png" width="800" alt="Four face-focused image-quality metric comparisons at x16 degradation"></a></p>
+
+[Four-metric crop coordinates and scores](reports/final/four_metric_face_selection.json) · [Original matched selection details](reports/final/matched_selection_details.json)
+
+These are deliberately favorable **selected examples**, not random samples or a replacement for aggregate evaluation. Individual FFHQ image licenses apply.
+
+## Model Zoo
+
+The [100K experiment release](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/tag/pasfir-100k-runs) contains all six complete runs (approximately 1.54 GiB compressed, 6.72 GiB extracted). Each archive includes all 10K checkpoints, `best.pth`, `last.pth`, validation and test results, and training logs.
+
+| Condition | Model | Generator scale | Download complete run |
+|---|---|---:|---|
+| Bicubic ×4 | SwinIR-S | 4 | [ZIP · 275 MiB](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/bicubic-x4-swinir-s-100k.zip) |
+| Bicubic ×4 | PA-SFIR | 4 | [ZIP · 279 MiB](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/bicubic-x4-pa-sfir-100k.zip) |
+| Bicubic ×8 | SwinIR-S | 8 | [ZIP · 266 MiB](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/bicubic-x8-swinir-s-100k.zip) |
+| Bicubic ×8 | PA-SFIR | 8 | [ZIP · 271 MiB](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/bicubic-x8-pa-sfir-100k.zip) |
+| ×16 degradation | SwinIR-S | 4 | [ZIP · 242 MiB](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/degradation-x16-swinir-s-100k.zip) |
+| ×16 degradation | PA-SFIR | 4 | [ZIP · 244 MiB](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/degradation-x16-pa-sfir-100k.zip) |
+
+<details>
+<summary><strong>Best checkpoint paths after extraction</strong></summary>
+
+| Condition | Model | Local checkpoint |
 |---|---|---|
-| ×4 | [View full images](reports/final/figures/x4_matched_full_100k.png) | [View enlarged details](reports/final/figures/x4_matched_local_100k.png) |
-| ×8 | [View full images](reports/final/figures/x8_matched_full_100k.png) | [View enlarged details](reports/final/figures/x8_matched_local_100k.png) |
-| ×16 degradation | [View full images](reports/final/figures/x16_matched_full_100k.png) | [View enlarged details](reports/final/figures/x16_matched_local_100k.png) |
+| ×4 | SwinIR-S | `runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x4_baseline_100000steps/checkpoints/best.pth` |
+| ×4 | PA-SFIR | `runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x4_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth` |
+| ×8 | SwinIR-S | `runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x8_baseline_100000steps/checkpoints/best.pth` |
+| ×8 | PA-SFIR | `runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x8_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth` |
+| ×16 degradation | SwinIR-S | `runs/replacestl_wavelet_x16_mixed_loss_100k_20261130_bicubic_x16_degraded_baseline_100000steps/checkpoints/best.pth` |
+| ×16 degradation | PA-SFIR | `runs/replacestl_wavelet_x16_w32_p256_l1_100k_20261130_bicubic_x16_degraded_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth` |
 
-The six image plates use the same held-out images and matched crop coordinates. They are deliberately favorable examples, not a random sample. FFHQ images originate from the [FFHQ dataset](https://github.com/NVlabs/ffhq-dataset); underlying images are subject to their individual licenses.
+All six best checkpoints are at 100K. The ZIP files retain the original run names.
+</details>
 
-## Local experiment runs and checkpoints
+## Quick Start
 
-Download any of the six complete 100K experiments from the release using the links below. Extract each ZIP into `runs/` to restore its original folder name and all saved artifacts. The best checkpoint is included inside each ZIP, at the local path shown in the last column.
+### 1. Installation (Windows PowerShell)
 
-| Condition | Model | Generator scale | Download complete run | Best checkpoint (after extraction) |
-|---|---|---:|---|---|
-| Bicubic ×4 | SwinIR-S | 4 | [Download ZIP (275 MiB)](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/bicubic-x4-swinir-s-100k.zip) | `runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x4_baseline_100000steps/checkpoints/best.pth` |
-| Bicubic ×4 | PA-SFIR | 4 | [Download ZIP (279 MiB)](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/bicubic-x4-pa-sfir-100k.zip) | `runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x4_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth` |
-| Bicubic ×8 | SwinIR-S | 8 | [Download ZIP (266 MiB)](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/bicubic-x8-swinir-s-100k.zip) | `runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x8_baseline_100000steps/checkpoints/best.pth` |
-| Bicubic ×8 | PA-SFIR | 8 | [Download ZIP (271 MiB)](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/bicubic-x8-pa-sfir-100k.zip) | `runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x8_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth` |
-| ×16 degradation | SwinIR-S | 4 | [Download ZIP (242 MiB)](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/degradation-x16-swinir-s-100k.zip) | `runs/replacestl_wavelet_x16_mixed_loss_100k_20261130_bicubic_x16_degraded_baseline_100000steps/checkpoints/best.pth` |
-| ×16 degradation | PA-SFIR | 4 | [Download ZIP (244 MiB)](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-100k-runs/degradation-x16-pa-sfir-100k.zip) | `runs/replacestl_wavelet_x16_w32_p256_l1_100k_20261130_bicubic_x16_degraded_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth` |
+Clone this branch, then prepare the local Python/CUDA environment.
 
-All six `best.pth` checkpoints correspond to 100,000 training steps. Each run has the following layout:
+~~~powershell
+git clone --branch 315551025_PA-SFIR --single-branch https://github.com/milin-chang/NYCU-2026-FALL-Multimedia.git PA-SFIR
+cd PA-SFIR
+./src/setup.ps1
+~~~
 
-```text
+Requirements: Git, Python 3.11, `uv`, and a CUDA-capable GPU for GPU inference. Setup reuses available tools from the primary worktree or searches PATH. If `uv` is unavailable, install it using `winget install --id astral-sh.uv --exact`, reopen the terminal, or pass `-UvPath <path-to-uv.exe>` to setup.
+
+### 2. Download a pretrained run
+
+For a quick ×4 PA-SFIR demo, download only the corresponding archive. Install GitHub CLI (`gh`) if needed, or use the ZIP link above.
+
+~~~powershell
+gh release download pasfir-100k-runs --repo milin-chang/NYCU-2026-FALL-Multimedia --pattern "bicubic-x4-pa-sfir-100k.zip" --dir release_assets
+New-Item -ItemType Directory -Path runs -Force | Out-Null
+Expand-Archive -LiteralPath release_assets/bicubic-x4-pa-sfir-100k.zip -DestinationPath runs
+~~~
+
+<details>
+<summary><strong>Download and extract all six runs</strong></summary>
+
+~~~powershell
+gh release download pasfir-100k-runs --repo milin-chang/NYCU-2026-FALL-Multimedia --pattern "*.zip" --dir release_assets
+New-Item -ItemType Directory -Path runs -Force | Out-Null
+Get-ChildItem release_assets -Filter "*.zip" | ForEach-Object {
+    Expand-Archive -LiteralPath $_.FullName -DestinationPath runs
+}
+~~~
+
+For a fresh checkout only; skip existing archives/folders. SHA-256 verification checksums are included in the [release](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/tag/pasfir-100k-runs). The extracted structure is:
+
+~~~text
 runs/<original-run-name>/
   checkpoints/
     best.pth
@@ -94,103 +225,96 @@ runs/<original-run-name>/
   console.log
   events.jsonl
   status.json
-```
+~~~
 
-The six run folders contain approximately 6.72 GiB of data and are **not tracked by Git**. Both models' complete training outputs and checkpoints are distributed as six ZIP assets (approximately 1.54 GiB total) in the [PA-SFIR 100K Runs Release](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/tag/pasfir-100k-runs).
+Dataset source images are obtained separately; the `runs/` directory is excluded from Git.
+</details>
 
-For a fresh checkout, download the ZIP files you need from the release and extract them directly into `runs/`. The ZIPs retain the original folder names, so the checkpoint paths above and Demo commands work without renaming any files. The release also provides `SHA256SUMS.txt` for archive verification. The tracked final metric tables and figures remain available under `reports/final/`.
+### 3. Demo (Pretrained Weights)
 
-To download all six archives using GitHub CLI (from the repository root):
+No retraining is required. Place your own prepared low-resolution image at `input.png`, or change the input path to an existing LR image.
 
-```powershell
-gh release download pasfir-100k-runs --repo milin-chang/NYCU-2026-FALL-Multimedia --pattern "*.zip" --dir release_assets
-New-Item -ItemType Directory -Path runs -Force | Out-Null
-Get-ChildItem release_assets -Filter "*.zip" | ForEach-Object {
-    Expand-Archive -LiteralPath $_.FullName -DestinationPath runs
-}
-```
+~~~powershell
+$python = "./src/.venv/Scripts/python.exe"
+& $python ./src/infer_pasfir.py --model pasfir --scale 4 --input input.png --weights "runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x4_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth" --output outputs/pasfir_x4.png
+~~~
 
-The extraction commands are for a fresh checkout; skip extracting files that already exist in your local `runs/` directory. Original FFHQ input images are still obtained separately.
+The script selects CUDA when available and saves the output PNG.
 
-## Reproduce on Windows
+<details>
+<summary><strong>Additional demos: ×8, ×16 degradation and SwinIR-S</strong></summary>
 
-Use Python 3.11, Git, and a CUDA-capable PyTorch-compatible GPU. The setup script locates `uv` on PATH or reuses the existing executable, Python installation, pinned KAIR checkout and package cache from the primary Git worktree. For a standalone clone without uv, install it using `winget install --id astral-sh.uv --exact` and reopen the terminal, or pass `-UvPath <path-to-uv.exe>` to the setup script. The script creates this worktree's own virtual environment.
+Download and extract the corresponding runs from the Model Zoo before executing the commands.
 
-```powershell
-.\src\setup.ps1
-.\scripts\download_ffhq_split.ps1
-& .\src\.venv\Scripts\python.exe .\src\prepare_bicubic.py --scale 4
-& .\src\.venv\Scripts\python.exe .\src\prepare_bicubic.py --scale 8
-& .\src\.venv\Scripts\python.exe .\src\prepare_bicubic.py --scale 16
-```
+~~~powershell
+# PA-SFIR, native Bicubic x8 (provide a native LR input)
+& $python ./src/infer_pasfir.py --model pasfir --scale 8 --input input_x8.png --weights "runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x8_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth" --output outputs/pasfir_x8.png
 
-The tracked split manifest and ID list define the exact 1,250 source images. Dataset images and local experiment runs are kept outside the tracked source tree. To use previously obtained data, place the original aligned RGB PNGs under `dataset/ffhq_1024/{train,val,test}` according to the manifest. Dataset download availability and individual FFHQ licenses may vary.
+# PA-SFIR, x16 degradation (provide the pre-upsampled 256x256 LR input)
+& $python ./src/infer_pasfir.py --model pasfir --scale 4 --input input_x16_preupsampled.png --weights "runs/replacestl_wavelet_x16_w32_p256_l1_100k_20261130_bicubic_x16_degraded_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth" --output outputs/pasfir_x16.png
 
-For each scale, run the two model commands separately (or in separate terminals if GPU memory permits):
+# SwinIR-S, native Bicubic x4 (same input as the PA-SFIR x4 demo)
+& $python ./src/infer_pasfir.py --model baseline --scale 4 --input input.png --weights "runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x4_baseline_100000steps/checkpoints/best.pth" --output outputs/swinir_s_x4.png
+~~~
 
-```powershell
-.\scripts\train_pasfir.ps1 -Scale 4 -Model SwinIR-S
-.\scripts\train_pasfir.ps1 -Scale 4 -Model PA-SFIR
-.\scripts\train_pasfir.ps1 -Scale 8 -Model SwinIR-S
-.\scripts\train_pasfir.ps1 -Scale 8 -Model PA-SFIR
-.\scripts\train_pasfir.ps1 -Scale 16 -Model SwinIR-S
-.\scripts\train_pasfir.ps1 -Scale 16 -Model PA-SFIR
-```
+The ×16 degradation condition is not native ×16 SR. For a 1024×1024 original HR image, the native LR is 64×64 and the prepared generator input is 256×256. Use the ×4 generator, not `--scale 16`.
 
-Monitor the reproduced runs with `.\scripts\watch_pasfir.ps1 -Interval 10`.
-
-Training saves `best.pth`, `last.pth`, and an archive every 10K steps, and writes all eight validation/test metrics to `runs/` and `reports/`. Append `-Resume` to restart a run from its own saved checkpoint. The wrapper writes new run names; it does not automatically resume historical results.
-
-## Demo (Pretrained Weights)
-
-No retraining is required. Run the following commands from the PA-SFIR repository root in PowerShell. If the Python environment has not been prepared yet, run `.\src\setup.ps1` first.
-
-The examples use the existing test image `00051.png` from the original experiment worktree. Set the dataset path to your own prepared LR image directory if it is located elsewhere. All examples use the corresponding 100K `best.pth` checkpoint from `runs/` and write the results to `outputs/`.
-
-```powershell
-$python = ".\src\.venv\Scripts\python.exe"
-$dataset = "../multimedia_final_project/dataset"
-```
-
-### Demo A: PA-SFIR, Bicubic ×4
-
-```powershell
-& $python .\src\infer_pasfir.py --model pasfir --scale 4 --input "$dataset/ffhq_lightweight_x4/test/00051.png" --weights "runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x4_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth" --output "outputs/pasfir_x4.png"
-```
-
-### Demo B: PA-SFIR, Bicubic ×8
-
-```powershell
-& $python .\src\infer_pasfir.py --model pasfir --scale 8 --input "$dataset/ffhq_lightweight_x8/test/00051.png" --weights "runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x8_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth" --output "outputs/pasfir_x8.png"
-```
-
-### Demo C: PA-SFIR, ×16 degradation
-
-```powershell
-& $python .\src\infer_pasfir.py --model pasfir --scale 4 --input "$dataset/ffhq_lightweight_x4_bicubic_x16_degraded/test/00051.png" --weights "runs/replacestl_wavelet_x16_w32_p256_l1_100k_20261130_bicubic_x16_degraded_pa_convattn_centered_wavelet_w32_100000steps/checkpoints/best.pth" --output "outputs/pasfir_x16.png"
-```
-
-The ×16 degradation experiment uses a pre-upsampled 256×256 LR input and a ×4 generator. Do not use `--scale 16` with this checkpoint.
-
-### Demo D: SwinIR-S comparison, Bicubic ×4
-
-```powershell
-& $python .\src\infer_pasfir.py --model baseline --scale 4 --input "$dataset/ffhq_lightweight_x4/test/00051.png" --weights "runs/replacestl_native_bicubic_100k_20261201_bicubic_native_x4_baseline_100000steps/checkpoints/best.pth" --output "outputs/swinir_s_x4.png"
-```
-
-To compare the ×8 or ×16 degradation results, select the matching SwinIR-S checkpoint from the local runs table above, use `--model baseline`, and keep the same input and generator scale as the corresponding PA-SFIR demo.
-
-### CLI arguments
-
-| Argument | Meaning |
+| CLI parameter | Meaning |
 |---|---|
-| `--model pasfir` | Use PA-SFIR |
-| `--model baseline` | Use SwinIR-S |
-| `--scale 4` or `8` | Generator upsampling factor; must match checkpoint |
-| `--input` | Prepared LR image file |
-| `--weights` | A compatible EMA checkpoint, such as `best.pth` or `step_030000.pth` |
-| `--output` | Destination for the restored PNG |
+| `--model pasfir` / `baseline` | PA-SFIR or SwinIR-S |
+| `--scale 4` / `8` | Generator upsampling scale, matching checkpoint |
+| `--input` | Prepared LR image |
+| `--weights` | Trusted EMA checkpoint (e.g. best.pth, step_030000.pth) |
+| `--output` | Destination restored PNG |
 
-You can replace the example input path with your own LR image. The script automatically selects CUDA when available, creates the output directory, and prints the checkpoint step after saving the restored image.
+The commands also accept prepared FFHQ test inputs, e.g. `dataset/ffhq_lightweight_x4/test/00051.png` after dataset preparation.
+</details>
 
-KAIR base code is covered by [its MIT license](src/LICENSE-KAIR).
+## Training and Reproduction
+
+### Dataset preparation
+
+~~~powershell
+./scripts/download_ffhq_split.ps1
+& ./src/.venv/Scripts/python.exe ./src/prepare_bicubic.py --scale 4
+& ./src/.venv/Scripts/python.exe ./src/prepare_bicubic.py --scale 8
+& ./src/.venv/Scripts/python.exe ./src/prepare_bicubic.py --scale 16
+~~~
+
+The [fixed split manifest](dataset/ffhq_hf_split_seed42_1000_125_125.json) identifies all 1,250 source images. Previously obtained aligned RGB PNGs can be placed under `dataset/ffhq_1024/{train,val,test}` according to this manifest. Dataset availability and individual FFHQ licenses may vary.
+
+### Train from scratch
+
+~~~powershell
+./scripts/train_pasfir.ps1 -Scale 4 -Model SwinIR-S
+./scripts/train_pasfir.ps1 -Scale 4 -Model PA-SFIR
+./scripts/train_pasfir.ps1 -Scale 8 -Model SwinIR-S
+./scripts/train_pasfir.ps1 -Scale 8 -Model PA-SFIR
+./scripts/train_pasfir.ps1 -Scale 16 -Model SwinIR-S
+./scripts/train_pasfir.ps1 -Scale 16 -Model PA-SFIR
+~~~
+
+Run the commands separately, or in separate terminals if GPU memory permits. Monitor training with:
+
+~~~powershell
+./scripts/watch_pasfir.ps1 -Interval 10
+~~~
+
+Training saves best/last checkpoints and archives every 10K steps. Append `-Resume` to restart a reproduced run from its own saved checkpoint. The wrapper uses new run names and does not automatically resume the historical release runs.
+
+## Repository Structure
+
+~~~text
+docs/                     Architecture and visual teaser
+src/                      Model, training, inference and metrics code
+scripts/                  Dataset, training and monitoring scripts
+dataset/                  Tracked split manifest and IDs
+reports/final/             Evaluation tables, per-image scores and figures
+runs/                     Downloaded experiment folders (Git-ignored)
+~~~
+
+## Acknowledgements
+
+This project builds on [SwinIR](https://github.com/JingyunLiang/SwinIR) and [KAIR](https://github.com/cszn/KAIR). We acknowledge the authors of SAFMN, ESC and WaveFace for their spatial, efficient attention and frequency-processing ideas, and the creators of [FFHQ](https://github.com/NVlabs/ffhq-dataset).
+
+The KAIR base code is covered by [its MIT license](src/LICENSE-KAIR). Dataset images are subject to their respective licenses. This is a course research implementation, not an official release of the referenced papers.
