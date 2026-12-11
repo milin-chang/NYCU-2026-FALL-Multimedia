@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="docs/teaser.png"><img src="docs/teaser.png" width="940" alt="PA-SFIR and SwinIR-S compared on the same hair region under three degradation conditions"></a>
+  <a href="docs/teaser_gallery.png"><img src="docs/teaser_gallery.png" width="940" alt="Six FFHQ faces compared using Bicubic, SwinIR-S, PA-SFIR and ground truth across three degradation conditions"></a>
 </p>
-<p align="center"><em>Selected FFHQ example: the same hair region, evaluated at ×4, ×8 and ×16 degradation with fixed 100K checkpoints. Click to enlarge.</em></p>
+<p align="center"><em>Six selected FFHQ examples across ×4, ×8 and ×16 degradation. Red boxes locate the 192×192 crop; each row reports its target local metric and the PA-SFIR gain. Click to enlarge.</em></p>
 
 ---
 
@@ -131,21 +131,39 @@ The benchmark uses 256×256 LR → 1024×1024 SR, batch 1, BF16, RTX 5070 Ti and
 
 ## Visual Results
 
-The following images compare the same LR input, SwinIR-S, PA-SFIR and HR reference.
+Inspired by the compact, row-wise comparison layout in [SwinIR Figure 5](https://arxiv.org/pdf/2108.10257#page=7), we show several faces in a shared method-column grid. The red box locates the region, and the four adjacent columns compare Bicubic, SwinIR-S, PA-SFIR and the HR reference without changing crop coordinates.
 
-| Condition | Full images | Shared 4-metric local crops | Per-condition 4-metric crops | Original 9 local crops |
-|---|---|---|---|---|
-| Bicubic ×4 | [Full comparison](reports/final/figures/x4_matched_full_100k.png) | [Matched four](reports/final/figures/x4_four_metric_face_matched_100k.png) | [Face-focused four](reports/final/figures/x4_four_metric_face_local_100k.png) | [Nine crops](reports/final/figures/x4_matched_local_100k.png) |
-| Bicubic ×8 | [Full comparison](reports/final/figures/x8_matched_full_100k.png) | [Matched four](reports/final/figures/x8_four_metric_face_matched_100k.png) | [Face-focused four](reports/final/figures/x8_four_metric_face_local_100k.png) | [Nine crops](reports/final/figures/x8_matched_local_100k.png) |
-| ×16 degradation | [Full comparison](reports/final/figures/x16_matched_full_100k.png) | [Matched four](reports/final/figures/x16_four_metric_face_matched_100k.png) | [Face-focused four](reports/final/figures/x16_four_metric_face_local_100k.png) | [Nine crops](reports/final/figures/x16_matched_local_100k.png) |
+### Compact galleries (eight matched examples per condition)
 
-The four-metric plates show one 192×192 crop for each of MS-SSIM, FSIM, VIFp and UQI, with measured local scores and their differences. Candidate crops were scored on a fixed central grid (30 per image, 3,750 per condition), then selected from high-gain examples and visually screened for facial features or hair rather than background, text and eyeglass frames. The matched plates use identical image IDs and coordinates across the three conditions.
+The same eight distinct FFHQ images and 192×192 crops are used at all three degradation conditions. Two examples are selected for each target metric (MS-SSIM, FSIM, VIFp, UQI). All eight selected regions improve their designated metric at every condition. The gallery covers eyes, lips, hair strands, facial hair, jawlines and wrinkles.
 
-<p align="center"><a href="reports/final/figures/x16_four_metric_face_local_100k.png"><img src="reports/final/figures/x16_four_metric_face_local_100k.png" width="800" alt="Four face-focused image-quality metric comparisons at x16 degradation"></a></p>
+| Condition | Eight matched examples | Full images | Shared four-metric crops | Per-condition four-metric crops | Original nine crops |
+|---|---|---|---|---|---|
+| Bicubic ×4 | [Gallery](reports/final/figures/x4_compact_gallery_100k.png) | [Full comparison](reports/final/figures/x4_matched_full_100k.png) | [Matched four](reports/final/figures/x4_four_metric_face_matched_100k.png) | [Face-focused four](reports/final/figures/x4_four_metric_face_local_100k.png) | [Nine crops](reports/final/figures/x4_matched_local_100k.png) |
+| Bicubic ×8 | [Gallery](reports/final/figures/x8_compact_gallery_100k.png) | [Full comparison](reports/final/figures/x8_matched_full_100k.png) | [Matched four](reports/final/figures/x8_four_metric_face_matched_100k.png) | [Face-focused four](reports/final/figures/x8_four_metric_face_local_100k.png) | [Nine crops](reports/final/figures/x8_matched_local_100k.png) |
+| ×16 degradation | [Gallery](reports/final/figures/x16_compact_gallery_100k.png) | [Full comparison](reports/final/figures/x16_matched_full_100k.png) | [Matched four](reports/final/figures/x16_four_metric_face_matched_100k.png) | [Face-focused four](reports/final/figures/x16_four_metric_face_local_100k.png) | [Nine crops](reports/final/figures/x16_matched_local_100k.png) |
 
-[Four-metric crop coordinates and scores](reports/final/four_metric_face_selection.json) · [Original matched selection details](reports/final/matched_selection_details.json)
+<details>
+<summary><strong>Bicubic ×4 — eight matched examples</strong></summary>
+<br>
+<p align="center"><a href="reports/final/figures/x4_compact_gallery_100k.png"><img src="reports/final/figures/x4_compact_gallery_100k.png" width="940" alt="Eight matched local comparisons for Bicubic x4"></a></p>
+</details>
 
-These are deliberately favorable **selected examples**, not random samples or a replacement for aggregate evaluation. Individual FFHQ image licenses apply.
+<details>
+<summary><strong>Bicubic ×8 — eight matched examples</strong></summary>
+<br>
+<p align="center"><a href="reports/final/figures/x8_compact_gallery_100k.png"><img src="reports/final/figures/x8_compact_gallery_100k.png" width="940" alt="Eight matched local comparisons for Bicubic x8"></a></p>
+</details>
+
+<details>
+<summary><strong>×16 degradation — eight matched examples</strong></summary>
+<br>
+<p align="center"><a href="reports/final/figures/x16_compact_gallery_100k.png"><img src="reports/final/figures/x16_compact_gallery_100k.png" width="940" alt="Eight matched local comparisons for x16 degradation"></a></p>
+</details>
+
+The candidate pool consists of 3,750 regions per condition (30 crops per held-out image). High-gain regions were visually screened for facial features or hair rather than background, text and eyeglass frames. The scores are computed on unmodified SR/HR crops. These are deliberately favorable **selected examples**, not random samples or a replacement for aggregate evaluation. Individual FFHQ image licenses apply.
+
+[Eight-gallery crop coordinates and scores](reports/final/compact_gallery_selection.json) · [Four-metric crop coordinates and scores](reports/final/four_metric_face_selection.json) · [Original matched selection details](reports/final/matched_selection_details.json)
 
 ## Model Zoo
 
