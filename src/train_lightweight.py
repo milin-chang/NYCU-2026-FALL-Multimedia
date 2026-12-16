@@ -20,7 +20,7 @@ import torch.nn.functional as F
 from PIL import Image
 from torch.optim.lr_scheduler import MultiStepLR
 
-from benchmark_swinir import KAIR_COMMIT, MODEL_VARIANTS, W32_VARIANTS, make_model, make_pair
+from benchmark_swinir import KAIR_COMMIT, MODEL_VARIANTS, W32_ABLATIONS, W32_VARIANTS, make_model, make_pair
 from quality_eval import METRIC_DIRECTIONS, MetricSuite
 
 
@@ -93,6 +93,7 @@ def load_data(manifest_path, images, lr_images):
 
 
 def build_spec(args, manifest, lr_metadata):
+    schedule_steps = args.schedule_steps or args.steps
     import DISTS_pytorch
     import lpips
     import piq
@@ -137,8 +138,8 @@ def build_spec(args, manifest, lr_metadata):
             "betas": [0.9, 0.999],
             "weight_decay": 0.0,
             "scheduler": "MultiStepLR",
-            "milestones": [args.steps // 2, args.steps * 4 // 5,
-                           args.steps * 9 // 10, args.steps * 19 // 20],
+            "milestones": [schedule_steps // 2, schedule_steps * 4 // 5,
+                           schedule_steps * 9 // 10, schedule_steps * 19 // 20],
             "gamma": 0.5,
             "loss": "L1 pixel only",
             "ema_decay": 0.999,
@@ -188,6 +189,21 @@ def build_spec(args, manifest, lr_metadata):
             "localmix_initialization": "zero residual depthwise convolution",
             "attention": "Compiled FlexAttention with original Swin bias and shifted-window mask",
         })
+        if args.model in W32_ABLATIONS:
+            ablation = W32_ABLATIONS[args.model]
+            model = spec["model"]
+            model.update({
+                "ablation": ablation,
+                "ablation_source_sha256": sha256(Path(__file__).with_name("network_replacestl_ablation.py")),
+            })
+            if ablation == "no-gain":
+                model.update({"perception_map": "unit gain in spatial and HF branches",
+                              "map_updates_per_forward": 0, "map_contrast_strength": 0.0,
+                              "wavelet_guidance": None})
+            else:
+                model.update({"localmix_blocks": 0, "localmix_hidden_channels": None,
+                              "wavelet": None, "wavelet_low": None, "wavelet_high": None,
+                              "wavelet_guidance": None, "localmix_initialization": None})
     if args.test_at_last:
         spec["train"]["test_checkpoint_by"] = "fixed final training step"
         spec["evaluation"]["test"] = f"{min(args.test_limit or manifest['counts']['test'], manifest['counts']['test'])} test images once, using final training checkpoint"
@@ -332,6 +348,7 @@ def main():
     parser.add_argument("--native-scale", type=int, choices=(4, 8),
                         help="Standard bicubic SR with a matching native model upscaler and no pre-upsampling")
     parser.add_argument("--steps", type=int, default=150_000)
+    parser.add_argument("--schedule-steps", type=int, help="Reference length for LR milestones")
     parser.add_argument("--batch", type=int, default=1)
     parser.add_argument("--patch-size", type=int, default=64, help="Square LR training patch side (HR side is multiplied by model upscale)")
     parser.add_argument("--model", choices=MODEL_VARIANTS, default="baseline")
@@ -355,6 +372,8 @@ def main():
     window_size = 32 if args.model in W32_VARIANTS else 8
     if not window_size <= args.patch_size <= 256 or args.patch_size % window_size:
         parser.error(f"--patch-size must be a multiple of {window_size} between {window_size} and 256.")
+    if args.schedule_steps is not None and args.schedule_steps < args.steps:
+        parser.error("--schedule-steps must be at least --steps")
     if min(args.steps, args.batch, args.lr, args.val_every, args.save_every, args.archive_every, args.log_every) <= 0:
         parser.error("Steps, batch, intervals, and learning rate must be positive.")
     if args.val_limit is not None and args.val_limit < 1:

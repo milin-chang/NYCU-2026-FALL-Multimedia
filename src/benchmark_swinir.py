@@ -1,4 +1,4 @@
-"""Construct the two final models and extract spatially aligned LR/HR training pairs."""
+"""Construct the models and extract spatially aligned LR/HR training pairs."""
 
 import os
 import random
@@ -18,8 +18,9 @@ sys.path.insert(0, str(KAIR_ROOT))
 
 
 PA_SFIR = "pa-convattn-centered-wavelet-w32"
-W32_VARIANTS = (PA_SFIR,)
-MODEL_VARIANTS = ("baseline", PA_SFIR)
+W32_ABLATIONS = {f"{PA_SFIR}-{arm}": arm for arm in ("no-gain", "no-wavelet")}
+W32_VARIANTS = (PA_SFIR, *W32_ABLATIONS)
+MODEL_VARIANTS = ("baseline", *W32_VARIANTS)
 
 
 def make_model(variant="baseline", upscale=4):
@@ -28,11 +29,16 @@ def make_model(variant="baseline", upscale=4):
     if variant not in MODEL_VARIANTS or upscale not in (4, 8):
         raise ValueError(f"Unsupported model or scale: {variant}, x{upscale}")
     model_type = Window32CenteredWaveletSwinIR if variant == PA_SFIR else SwinIR
+    options = {}
+    if variant in W32_ABLATIONS:
+        from network_replacestl_ablation import AblationW32SwinIR
+        model_type = AblationW32SwinIR
+        options["ablation"] = W32_ABLATIONS[variant]
     return model_type(img_size=64, patch_size=1, in_chans=3, embed_dim=60,
                       depths=[6] * 4, num_heads=[6] * 4,
-                      window_size=32 if variant == PA_SFIR else 8, mlp_ratio=2,
+                      window_size=32 if variant in W32_VARIANTS else 8, mlp_ratio=2,
                       upscale=upscale, img_range=1.0, upsampler="pixelshuffledirect",
-                      resi_connection="1conv")
+                      resi_connection="1conv", **options)
 
 
 def make_pair(path, lr_path, seed, return_transform=False, patch_size=64, upscale=4):

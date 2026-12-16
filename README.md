@@ -1,4 +1,22 @@
 # PA-SFIR: Perception-Aware Spatial-Frequency Image Restoration
+## PA-SFIR x8 ablation at 30,000 steps
+
+[Download the four image archives](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/tag/pasfir-x8-ablation-30k) or [compare eight metrics](reports/ablation_x8_30k/test_comparison.csv).
+Each archive contains 125 test outputs. Match filenames across archives to compare the same face.
+
+Full uses the entire 128 x 128 LR image. Patch 64 uses 64 x 64 LR crops.
+No Gain replaces the learned gain with ones. No Wavelet uses a plain feed-forward network.
+Both use full images. All four use final EMA weights at step 30,000 and a 100,000-step learning rate schedule.
+
+To reproduce the experiment, follow the environment and dataset setup below, including bicubic scale 8. Run from the repository root with a fresh suite name.
+
+```powershell
+& ./src/.venv/Scripts/python.exe ./src/run_pasfir_x8_ablation.py --name ablation_x8_repro
+```
+
+The runner writes images under `runs/<name>_<variant>/test/sr/` and scores under `reports/<name>/test_comparison.csv`. Add `--preflight` for a two-step check per variant.
+
+## Original PA-SFIR project
 
 <p align="center">
   <strong>Lightweight face super-resolution with spatial and frequency-aware features</strong><br>
