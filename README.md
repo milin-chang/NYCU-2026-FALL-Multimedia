@@ -1,4 +1,72 @@
-# PA-SFIR ×8 · Matched visual comparisons
+# PA-SFIR ×8 · Three paired ablations
+
+[Training crop](#training-crop) · [Spatial gain](#spatial-gain) · [Wavelet processing](#wavelet-processing) · [Five-column gallery](#five-column-gallery) · [All 125 faces](reports/rescore_30k/summary.csv)
+
+Each comparison changes one setting from Full at 30,000 steps. The top row of each overview shows HR, Full and the variant. The bottom row compares absolute RGB errors with HR. **Red means Full has less error, blue means the variant has less error, and white indicates a tie or near tie.** Teal numbers indicate the preferred score in that pair.
+
+These six selected examples illustrate differences and exceptions. Use the [paired results](reports/rescore_30k/paired.csv) for conclusions across the test split. Click any panel for the 1920 × 1080 PNG.
+
+## Training crop
+
+**Does the entire image benefit from a larger training crop?** Full trained on 128 × 128 LR images. Patch 64 trained on 64 × 64 crops. Both reconstruct the entire image at test time. Full leads on mean PSNR by 0.0377 dB and wins on 118 of 125 faces. The comparison also changes the number of supervised pixels per update.
+
+**31882** has the largest PSNR gain (+0.158 dB) and favors Full on all seven metrics. The scores include the background and lettering.
+
+[![Whole image and absolute errors for 31882](comparison/ab/31882_pair.png)](comparison/ab/31882_pair.png)
+
+**29721** reverses the PSNR ranking. Patch 64 wins five metrics, including both no-reference scores. Full retains the advantage on SSIM and LPIPS.
+
+[![Patch 64 counterexample](comparison/ab/29721_pair.png)](comparison/ab/29721_pair.png)
+
+## Spatial gain
+
+**Does learned modulation help every region equally?** On both examples, Full has lower mean absolute RGB error on the mouth and higher error around the eye. The gain field shows the multiplication applied to learned features. Orange raises their amplitude above unit gain, purple lowers it. The map does not measure human attention.
+
+[![Full versus No Gain on 13178](comparison/ab/13178_pair.png)](comparison/ab/13178_pair.png)
+
+[![Matched eye and mouth regions with the learned gain field](comparison/ab/13178_gain.png)](comparison/ab/13178_gain.png)
+
+**13178** illustrates how the choice of metric matters. No Gain has higher eye PSNR, while Full has lower eye LPIPS and PieAPP. Full leads on all five mouth metrics.
+
+<details>
+<summary>Second example · 44796 and the local scores for both images</summary>
+
+[![Full versus No Gain on 44796](comparison/ab/44796_pair.png)](comparison/ab/44796_pair.png)
+
+[![Spatial gain and local crops on 44796](comparison/ab/44796_gain.png)](comparison/ab/44796_gain.png)
+
+| Face | Region | Variant | PSNR ↑ | SSIM ↑ | LPIPS ↓ | TOPIQ-FR ↑ | PieAPP ↓ |
+|---|---|---|---:|---:|---:|---:|---:|
+| 13178 | eye | Full | 33.870483 | 0.896316 | 0.269123 | 0.512834 | 1.894542 |
+| 13178 | eye | No Gain | 33.913361 | 0.897139 | 0.270138 | 0.516396 | 2.065334 |
+| 13178 | mouth | Full | 31.990320 | 0.910637 | 0.214990 | 0.616133 | 3.071269 |
+| 13178 | mouth | No Gain | 31.851625 | 0.909104 | 0.222802 | 0.611025 | 3.351498 |
+| 44796 | eye | Full | 30.405506 | 0.768424 | 0.435176 | 0.420055 | 2.956546 |
+| 44796 | eye | No Gain | 30.446253 | 0.769598 | 0.435111 | 0.419760 | 2.983653 |
+| 44796 | mouth | Full | 35.428177 | 0.934252 | 0.136538 | 0.738429 | 1.342989 |
+| 44796 | mouth | No Gain | 35.280144 | 0.932856 | 0.139250 | 0.732134 | 1.396718 |
+
+</details>
+
+## Wavelet processing
+
+**Does the wavelet module improve high-frequency reconstruction?** We applied the same one-level Haar transform to each output and its HR reference. Magnitude shows the amount of high-frequency detail. Coefficient error measures how closely that detail matches HR.
+
+**17576 · Hair.** Full has lower high-frequency error (5.6414 vs. 5.6658). Both reconstructions lose much of the fine structure visible in HR.
+
+[![Full versus No Wavelet on 17576](comparison/ab/17576_pair.png)](comparison/ab/17576_pair.png)
+
+[![High-frequency detail on hair](comparison/ab/17576_haar.png)](comparison/ab/17576_haar.png)
+
+**56980 · Glasses.** No Wavelet has lower high-frequency error (2.5048 vs. 2.5334). It leads on four crop metrics, while LPIPS favors Full. These selected patches do not establish an average effect on all hair or glasses.
+
+[![Full versus No Wavelet on 56980](comparison/ab/56980_pair.png)](comparison/ab/56980_pair.png)
+
+[![High-frequency detail around glasses](comparison/ab/56980_haar.png)](comparison/ab/56980_haar.png)
+
+[Map definitions and reproduction](comparison/ab/README.md) · [Crop scores](comparison/ab/regions.csv) · [Haar errors by band](comparison/ab/haar.csv) · [Whole-image scores](reports/rescore_30k/per_image.csv)
+
+## Five-column gallery
 
 How well does a whole-image score describe a specific feature? Compare four 30K reconstructions with the high-resolution (HR) reference. The cyan box marks exactly the same 192 × 192 pixels in every column. Click a figure to see it at full resolution.
 
