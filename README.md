@@ -4,7 +4,15 @@
 
 Each comparison changes one setting from Full at 30,000 steps. The top row of each overview shows HR, Full and the variant. The bottom row compares absolute RGB errors with HR. **Red means Full has less error, blue means the variant has less error, and white indicates a tie or near tie.** Teal numbers indicate the preferred score in that pair.
 
-These six selected examples illustrate differences and exceptions. Use the [paired results](reports/rescore_30k/paired.csv) for conclusions across the test split. Click any panel for the 1920 × 1080 PNG.
+**How we selected the largest gaps.** We ranked all 125 matched outputs separately for each pair. We oriented the seven whole-image differences so positive means Full wins, divided each by its sample standard deviation across faces, then averaged the seven values with equal weights. The first and last ranks give the largest advantage in each direction. These illustrative extremes do not estimate typical performance.
+
+| Comparison | Full leads most | Variant leads most | Full PSNR gain at rank 1 |
+| --- | ---: | ---: | ---: |
+| Patch 64 | [31882](comparison/ab/31882_pair.png) +2.835 | [29721](comparison/ab/29721_pair.png) −0.642 | +0.1576 dB |
+| No Gain | [16642](comparison/ab/16642_pair.png) +1.935 | [44600](comparison/ab/44600_pair.png) −0.957 | +0.0432 dB |
+| No Wavelet | [34236](comparison/ab/34236_pair.png) +2.394 | [28186](comparison/ab/28186_pair.png) −1.034 | +0.0429 dB |
+
+All three top-ranked examples also have the largest PSNR gain for Full. See [all 375 paired ranks](comparison/ab/ranking.csv), [extremes by metric](comparison/ab/extremes.csv) and [test-set averages and intervals](reports/rescore_30k/paired.csv). Click any panel for the 1920 × 1080 PNG.
 
 ## Training crop
 
@@ -20,49 +28,35 @@ These six selected examples illustrate differences and exceptions. Use the [pair
 
 ## Spatial gain
 
-**Does learned modulation help every region equally?** On both examples, Full has lower mean absolute RGB error on the mouth and higher error around the eye. The gain field shows the multiplication applied to learned features. Orange raises their amplitude above unit gain, purple lowers it. The map does not measure human attention.
+**16642** favors Full on all seven whole-image metrics. In the eye crop, No Gain still has a small LPIPS advantage. The gain map shows learned feature modulation. Orange increases amplitude, purple reduces it. This field does not measure human attention.
 
-[![Full versus No Gain on 13178](comparison/ab/13178_pair.png)](comparison/ab/13178_pair.png)
+[![FFHQ 16642_pair](comparison/ab/16642_pair.png)](comparison/ab/16642_pair.png)
 
-[![Matched eye and mouth regions with the learned gain field](comparison/ab/13178_gain.png)](comparison/ab/13178_gain.png)
+[![FFHQ 16642_gain](comparison/ab/16642_gain.png)](comparison/ab/16642_gain.png)
 
-**13178** illustrates how the choice of metric matters. No Gain has higher eye PSNR, while Full has lower eye LPIPS and PieAPP. Full leads on all five mouth metrics.
+**44600** favors No Gain on all seven whole-image metrics. The eye crop reverses the ranking on four of five local metrics, including PSNR.
 
-<details>
-<summary>Second example · 44796 and the local scores for both images</summary>
+[![FFHQ 44600_pair](comparison/ab/44600_pair.png)](comparison/ab/44600_pair.png)
 
-[![Full versus No Gain on 44796](comparison/ab/44796_pair.png)](comparison/ab/44796_pair.png)
+[![FFHQ 44600_gain](comparison/ab/44600_gain.png)](comparison/ab/44600_gain.png)
 
-[![Spatial gain and local crops on 44796](comparison/ab/44796_gain.png)](comparison/ab/44796_gain.png)
-
-| Face | Region | Variant | PSNR ↑ | SSIM ↑ | LPIPS ↓ | TOPIQ-FR ↑ | PieAPP ↓ |
-|---|---|---|---:|---:|---:|---:|---:|
-| 13178 | eye | Full | 33.870483 | 0.896316 | 0.269123 | 0.512834 | 1.894542 |
-| 13178 | eye | No Gain | 33.913361 | 0.897139 | 0.270138 | 0.516396 | 2.065334 |
-| 13178 | mouth | Full | 31.990320 | 0.910637 | 0.214990 | 0.616133 | 3.071269 |
-| 13178 | mouth | No Gain | 31.851625 | 0.909104 | 0.222802 | 0.611025 | 3.351498 |
-| 44796 | eye | Full | 30.405506 | 0.768424 | 0.435176 | 0.420055 | 2.956546 |
-| 44796 | eye | No Gain | 30.446253 | 0.769598 | 0.435111 | 0.419760 | 2.983653 |
-| 44796 | mouth | Full | 35.428177 | 0.934252 | 0.136538 | 0.738429 | 1.342989 |
-| 44796 | mouth | No Gain | 35.280144 | 0.932856 | 0.139250 | 0.732134 | 1.396718 |
-
-</details>
+[Local scores for eyes and mouths](comparison/ab/regions.csv)
 
 ## Wavelet processing
 
 **Does the wavelet module improve high-frequency reconstruction?** We applied the same one-level Haar transform to each output and its HR reference. Magnitude shows the amount of high-frequency detail. Coefficient error measures how closely that detail matches HR.
 
-**17576 · Hair.** Full has lower high-frequency error (5.6414 vs. 5.6658). Both reconstructions lose much of the fine structure visible in HR.
+**34236 · Eye and ear.** Full has lower high-frequency error (2.2779 vs. 2.2934). It leads on all seven whole-image metrics, but PieAPP favors No Wavelet on this patch.
 
-[![Full versus No Wavelet on 17576](comparison/ab/17576_pair.png)](comparison/ab/17576_pair.png)
+[![FFHQ 34236_pair](comparison/ab/34236_pair.png)](comparison/ab/34236_pair.png)
 
-[![High-frequency detail on hair](comparison/ab/17576_haar.png)](comparison/ab/17576_haar.png)
+[![FFHQ 34236_haar](comparison/ab/34236_haar.png)](comparison/ab/34236_haar.png)
 
-**56980 · Glasses.** No Wavelet has lower high-frequency error (2.5048 vs. 2.5334). It leads on four crop metrics, while LPIPS favors Full. These selected patches do not establish an average effect on all hair or glasses.
+**28186 · Hand and hair.** No Wavelet has lower high-frequency error (1.6652 vs. 1.6726). The largest local difference here falls outside the face, illustrating that whole-image metrics include surrounding content.
 
-[![Full versus No Wavelet on 56980](comparison/ab/56980_pair.png)](comparison/ab/56980_pair.png)
+[![FFHQ 28186_pair](comparison/ab/28186_pair.png)](comparison/ab/28186_pair.png)
 
-[![High-frequency detail around glasses](comparison/ab/56980_haar.png)](comparison/ab/56980_haar.png)
+[![FFHQ 28186_haar](comparison/ab/28186_haar.png)](comparison/ab/28186_haar.png)
 
 [Map definitions and reproduction](comparison/ab/README.md) · [Crop scores](comparison/ab/regions.csv) · [Haar errors by band](comparison/ab/haar.csv) · [Whole-image scores](reports/rescore_30k/per_image.csv)
 

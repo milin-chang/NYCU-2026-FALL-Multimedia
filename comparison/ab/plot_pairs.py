@@ -11,10 +11,9 @@ from PIL import Image
 
 OUT = Path(__file__).resolve().parent
 RUNS = OUT.parents[1]/'reports/rescore_30k'
-CASES = [
-    ('31882','patch64'),('29721','patch64'),
-    ('13178','no_gain'),('44796','no_gain'),
-    ('17576','no_wavelet'),('56980','no_wavelet')]
+with (OUT/'ranking.csv').open() as f:
+    winners = [r for r in csv.DictReader(f) if int(r['rank']) in (1,125)]
+CASES = [(Path(r['image']).stem,r['variant']) for r in winners]
 TITLES = {'patch64':'01    Training crop size','no_gain':'02    Spatial gain',
           'no_wavelet':'03    Wavelet processing'}
 VS = {'patch64':'Patch 64','no_gain':'No Gain','no_wavelet':'No Wavelet'}
@@ -117,8 +116,10 @@ def overview(stem,v,imgs,local,rows):
     scale(SIDE,699,'magma','0','20','40+')
     label(SIDE,817,'Which output is closer to HR?',17,INK,True)
     scale(SIDE,857,'RdBu_r','−4   '+VS[v],'0   Tie','Full   +4')
-    label(SIDE,982,'Color limits affect display only.',15,MUTED)
-    label(SIDE,1021,'Scores use the original RGB values.',15,MUTED)
+    row = next(r for r in winners if r['image']==stem+'.png' and r['variant']==v)
+    gap = float(row['mean_scaled_gap'])
+    label(SIDE,975,f"Full advantage   {gap:+.3f}    /    Rank {row['rank']} of 125",15,TEAL,True)
+    label(SIDE,1021,'Mean scaled gap across seven metrics.',15,MUTED)
     finish(stem+'_pair')
 
 

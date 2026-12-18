@@ -22,7 +22,7 @@ def main():
     assert state['step'] == 30000
     model.load_state_dict(state['ema'], strict=True)
     model.cuda().eval()
-    for name in ['13178', '44796']:
+    for name in ['16642', '44600']:
         rgb = np.array(Image.open(args.lr / (name+'.png')).convert('RGB'))
         assert rgb.shape == (128,128,3)
         x = torch.from_numpy(rgb).permute(2,0,1)[None].cuda().float()/255

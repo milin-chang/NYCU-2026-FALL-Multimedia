@@ -1,12 +1,14 @@
-﻿# Matched A/B panels
+# Matched A/B panels
 
 All scored RGB outputs are the original 30K EMA PNGs. The [whole-image evaluation](../../reports/rescore_30k/README.md) covers all 125 FFHQ test faces. Only the selected cases receive extra local analysis.
 
 ## Selection and interpretation
 
-- Training crop. We selected the largest PSNR gain for Full and a case from the eye gallery where Patch 64 has higher whole-image PSNR. Backgrounds contribute to the full-image metrics.
-- Spatial gain. We inspected two faces with mouth improvements on the earlier 32-pixel grid scan. We matched an eye and mouth on each face across all columns.
-- Wavelet processing. We reused the hair and eyeglass boxes in the five-column gallery. The boxes were chosen after inspecting local RGB differences. The Haar comparison is exploratory.
+Run `python comparison/ab/rank_pairs.py` to regenerate [ranking.csv](ranking.csv) and [extremes.csv](extremes.csv) from the seven whole-image metrics. For each variant separately we compute Full minus variant for higher-is-better metrics and variant minus Full for LPIPS and PieAPP. We divide each difference by the sample standard deviation of the 125 paired differences for that metric, without centering. This preserves the equal-score origin. The mean of those seven scaled differences is a selection rule only. Correlated metrics can emphasize similar information. The two ends select the panels. Rankings do not measure visibility or subjective preferences.
+
+- Training crop uses the whole image throughout.
+- Spatial gain uses manually matched eye and mouth boxes on the two selected faces.
+- Wavelet processing scans all 192-pixel windows on a 32-pixel stride in the two selected images. We show the patch with the largest mean Haar error advantage in the direction of the whole-image winner. The patch score is exploratory and may reflect content outside the face.
 
 Crop origins use top-left (x, y) coordinates in 1024 × 1024 pixels. Every 192 × 192 crop uses the same coordinates in each column. The display enlarges it by 2× with nearest-neighbor replication. We evaluated the native crops using the five full-reference metrics in the linked protocol. Whole-image DSL-FIQA and MUSIQ scores are displayed only in overviews.
 
