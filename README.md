@@ -28,8 +28,7 @@ PA-SFIR is a lightweight face super-resolution model built on SwinIR-S. We repla
 **Highlights**
 
 - **Spatial-frequency feature learning:** centered multiscale spatial modulation and Haar-wavelet high-frequency corrections.
-- **Consistent target-metric gains:** PA-SFIR improves MS-SSIM, FSIM, VIFp and UQI in all three tested degradation conditions.
-- **General image quality:** 23 of 24 aggregate metric comparisons favor PA-SFIR; DISTS is slightly worse at ×8.
+- **100K test results** — PA-SFIR had the better mean on all seven metrics at both ×4 and ×8. See the [paired comparisons](reports/rescore_100k/paired.csv).
 - **Lightweight backbone:** for the tested ×4 generator, 11.68% fewer trainable parameters, with lower measured latency and incremental forward memory. Estimated MACs increase; see the [efficiency benchmark](#efficiency).
 - **Reproducible experiments:** six complete 100K runs, checkpoints every 10K steps, per-image evaluation reports and ready-to-run inference commands.
 
@@ -88,6 +87,36 @@ All final models attained their best validation PSNR at 100K. The comparison inc
 
 ## Final evaluation (125 test images)
 
+We rescored saved RGB outputs on the same 125 FFHQ test faces per model. Each value is a mean over images. Arrows show the preferred direction. Bold marks the best mean within each scale.
+
+[Mean scores](reports/rescore_100k/summary.csv) · [Per-image scores](reports/rescore_100k/per_image.csv) · [Paired differences and 95% intervals](reports/rescore_100k/paired.csv) · [Evaluation protocol](reports/rescore_100k/README.md)
+
+### General metrics
+
+| Metric | ×4 SwinIR-S | ×4 PA-SFIR | ×8 SwinIR-S | ×8 PA-SFIR |
+| --- | ---: | ---: | ---: | ---: |
+| PSNR (dB) ↑ | 35.061941 | **35.193738** | 31.461402 | **31.482407** |
+| SSIM ↑ | 0.997596 | **0.997643** | 0.954678 | **0.954806** |
+| LPIPS ↓ | 0.208268 | **0.204868** | 0.349925 | **0.347822** |
+| TOPIQ-FR ↑ | 0.739976 | **0.752652** | 0.484076 | **0.486117** |
+| PieAPP ↓ | 1.038881 | **0.996416** | 2.373075 | **2.364088** |
+
+### Face-domain evaluation
+
+DSL-FIQA estimates facial image quality. MUSIQ is a general image quality model applied here to faces. Both score the output without a reference image. Neither measures identity preservation or directly records human preference.
+
+| Metric | ×4 SwinIR-S | ×4 PA-SFIR | ×8 SwinIR-S | ×8 PA-SFIR |
+| --- | ---: | ---: | ---: | ---: |
+| DSL-FIQA ↑ | 0.689856 | **0.693373** | 0.546316 | **0.550349** |
+| MUSIQ ↑ | 64.729330 | **65.475466** | 52.794642 | **53.241863** |
+
+The TOPIQ-FR gain was larger at ×4 (+0.012676) than at ×8 (+0.002040). The comparisons include the training crop strategy as well as the architecture. The paired intervals describe image-to-image variation for these checkpoints.
+
+<details>
+<summary>Original eight-metric results and plots, including ×16 degradation</summary>
+
+The original evaluation below uses a different metric set. The seven-metric rerun covers native ×4 and ×8 only.
+
 | Metric | ×4 SwinIR-S | ×4 PA-SFIR | ×8 SwinIR-S | ×8 PA-SFIR | ×16-deg. SwinIR-S | ×16-deg. PA-SFIR |
 |---|---:|---:|---:|---:|---:|---:|
 | PSNR ↑ | 35.061941 | **35.193738** | 31.461402 | **31.482407** | 28.346888 | **28.624382** |
@@ -101,9 +130,9 @@ All final models attained their best validation PSNR at 100K. The comparison inc
 
 Bold denotes the better mean on the same 125 test images. PA-SFIR improves all four target image-quality metrics in every condition, with the largest PSNR gain under ×16 degradation (+0.278 dB). These are objective image-quality measurements, **not** statistical significance tests or a human perceptual study.
 
-[Complete metrics (JSON)](reports/final/metrics.json) · [×4 per-image reports](reports/final/x4) · [×8 per-image reports](reports/final/x8) · [×16 per-image reports](reports/final/x16)
+[Original metrics (JSON)](reports/final/metrics.json) · [×4 per-image reports](reports/final/x4) · [×8 per-image reports](reports/final/x8) · [×16 per-image reports](reports/final/x16)
 
-### Numerical plots
+**Original numerical plots**
 
 The convergence curves use the 125-image validation split at each 10K checkpoint. The final bars show the eight metrics on the separate held-out test split.
 
@@ -114,6 +143,8 @@ The convergence curves use the 125-image validation split at each 10K checkpoint
 | ×16 degradation | [Convergence](reports/final/figures/validation_trend_100k.png) | [Training curves](reports/final/figures/training_convergence_100k.png) | [Bar chart](reports/final/figures/final_evaluation_100k_bars.svg) |
 
 <p align="center"><a href="reports/final/figures/final_evaluation_100k_bars.svg"><img src="reports/final/figures/final_evaluation_100k_bars.png" width="820" alt="Final eight-metric comparison at x16 degradation"></a></p>
+
+</details>
 
 ### Efficiency
 
