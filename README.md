@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="docs/teaser_gallery.png"><img src="docs/teaser_gallery.png" width="940" alt="Six FFHQ faces compared using Bicubic, SwinIR-S, PA-SFIR and ground truth across three degradation conditions"></a>
+  <a href="docs/teaser_gallery.png"><img src="docs/teaser_gallery.png" width="940" alt="Largest relative DSL-FIQA and TOPIQ-FR gains at native x4 and x8, 100K EMA"></a>
 </p>
-<p align="center"><em>Six selected FFHQ examples across ×4, ×8 and ×16 degradation. Red boxes locate the 192×192 crop; each row reports its target local metric and the PA-SFIR gain. Click to enlarge.</em></p>
+<p align="center"><em>Highest relative gain per metric and scale among 125 test images. Scores use the complete reconstruction. The red box marks the 192 × 192 detail shown beside it. <a href="#visual-results">See both metrics and the full faces.</a></em></p>
 
 ---
 
@@ -162,39 +162,46 @@ The benchmark uses 256×256 LR → 1024×1024 SR, batch 1, BF16, RTX 5070 Ti and
 
 ## Visual Results
 
-Inspired by the compact, row-wise comparison layout in [SwinIR Figure 5](https://arxiv.org/pdf/2108.10257#page=7), we show several faces in a shared method-column grid. The red box locates the region, and the four adjacent columns compare Bicubic, SwinIR-S, PA-SFIR and the HR reference without changing crop coordinates.
+### Largest relative gains at 100K
 
-### Compact galleries (eight matched examples per condition)
+We compared each PA-SFIR output with SwinIR-S on the same face and scale. Both metrics favor higher scores. **Relative gain (%) = 100 × (PA-SFIR − SwinIR-S) / SwinIR-S**. We ranked the 125 pairs separately for each metric and scale, using unrounded scores.
 
-The same eight distinct FFHQ images and 192×192 crops are used at all three degradation conditions. Two examples are selected for each target metric (MS-SSIM, FSIM, VIFp, UQI). All eight selected regions improve their designated metric at every condition. The gallery covers eyes, lips, hair strands, facial hair, jawlines and wrinkles.
+The example links show the largest gains. The last two columns summarize all 125 images, including decreases. The mean is the average of individual percentage changes. These percentages describe changes in model scores and do not quantify perceived improvement.
 
-| Condition | Eight matched examples | Full images | Shared four-metric crops | Per-condition four-metric crops | Original nine crops |
-|---|---|---|---|---|---|
-| Bicubic ×4 | [Gallery](reports/final/figures/x4_compact_gallery_100k.png) | [Full comparison](reports/final/figures/x4_matched_full_100k.png) | [Matched four](reports/final/figures/x4_four_metric_face_matched_100k.png) | [Face-focused four](reports/final/figures/x4_four_metric_face_local_100k.png) | [Nine crops](reports/final/figures/x4_matched_local_100k.png) |
-| Bicubic ×8 | [Gallery](reports/final/figures/x8_compact_gallery_100k.png) | [Full comparison](reports/final/figures/x8_matched_full_100k.png) | [Matched four](reports/final/figures/x8_four_metric_face_matched_100k.png) | [Face-focused four](reports/final/figures/x8_four_metric_face_local_100k.png) | [Nine crops](reports/final/figures/x8_matched_local_100k.png) |
-| ×16 degradation | [Gallery](reports/final/figures/x16_compact_gallery_100k.png) | [Full comparison](reports/final/figures/x16_matched_full_100k.png) | [Matched four](reports/final/figures/x16_four_metric_face_matched_100k.png) | [Face-focused four](reports/final/figures/x16_four_metric_face_local_100k.png) | [Nine crops](reports/final/figures/x16_matched_local_100k.png) |
+| Scale | Metric | Best example | SwinIR-S | PA-SFIR | Peak gain | Mean gain | PA-SFIR wins |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| ×4 | DSL-FIQA | [00739.png](reports/rescore_100k/gallery/x4_dsl_fiqa.png) | 0.640422 | 0.657220 | **+2.62%** | +0.49% | 98/125 |
+| ×4 | TOPIQ-FR | [24080.png](reports/rescore_100k/gallery/x4_topiq_fr.png) | 0.670142 | 0.733010 | **+9.38%** | +1.78% | 122/125 |
+| ×8 | DSL-FIQA | [32695.png](reports/rescore_100k/gallery/x8_dsl_fiqa.png) | 0.610872 | 0.645495 | **+5.67%** | +0.71% | 80/125 |
+| ×8 | TOPIQ-FR | [42706.png](reports/rescore_100k/gallery/x8_topiq_fr.png) | 0.493175 | 0.508604 | **+3.13%** | +0.42% | 81/125 |
 
-<details>
-<summary><strong>Bicubic ×4 — eight matched examples</strong></summary>
-<br>
-<p align="center"><a href="reports/final/figures/x4_compact_gallery_100k.png"><img src="reports/final/figures/x4_compact_gallery_100k.png" width="940" alt="Eight matched local comparisons for Bicubic x4"></a></p>
-</details>
+DSL-FIQA evaluates the reconstructed face with its own alignment and sampling procedure. TOPIQ-FR compares the reconstruction with the HR reference. The crop boxes were chosen after ranking to illustrate facial features, hair or edges. Scores are computed before extracting the display crops.
 
-<details>
-<summary><strong>Bicubic ×8 — eight matched examples</strong></summary>
-<br>
-<p align="center"><a href="reports/final/figures/x8_compact_gallery_100k.png"><img src="reports/final/figures/x8_compact_gallery_100k.png" width="940" alt="Eight matched local comparisons for Bicubic x8"></a></p>
-</details>
+[All rankings and crop coordinates](reports/rescore_100k/gallery/rankings.csv) · [Scoring protocol](reports/rescore_100k/README.md) · [Render the figures](reports/rescore_100k/gallery/render.py)
+
+### Native ×4
+
+[Full face and detail · DSL-FIQA leader](reports/rescore_100k/gallery/x4_dsl_fiqa.png) · [Full face and detail · TOPIQ-FR leader](reports/rescore_100k/gallery/x4_topiq_fr.png)
 
 <details>
-<summary><strong>×16 degradation — eight matched examples</strong></summary>
-<br>
-<p align="center"><a href="reports/final/figures/x16_compact_gallery_100k.png"><img src="reports/final/figures/x16_compact_gallery_100k.png" width="940" alt="Eight matched local comparisons for x16 degradation"></a></p>
+<summary>Top three examples per metric at ×4</summary>
+
+[![Native ×4 matched crops ordered by metric and relative gain](reports/rescore_100k/gallery/x4_gallery.png)](reports/rescore_100k/gallery/x4_gallery.png)
+
 </details>
 
-The candidate pool consists of 3,750 regions per condition (30 crops per held-out image). High-gain regions were visually screened for facial features or hair rather than background, text and eyeglass frames. The scores are computed on unmodified SR/HR crops. These are deliberately favorable **selected examples**, not random samples or a replacement for aggregate evaluation. Individual FFHQ image licenses apply.
+### Native ×8
 
-[Eight-gallery crop coordinates and scores](reports/final/compact_gallery_selection.json) · [Four-metric crop coordinates and scores](reports/final/four_metric_face_selection.json) · [Original matched selection details](reports/final/matched_selection_details.json)
+[Full face and detail · DSL-FIQA leader](reports/rescore_100k/gallery/x8_dsl_fiqa.png) · [Full face and detail · TOPIQ-FR leader](reports/rescore_100k/gallery/x8_topiq_fr.png)
+
+<details>
+<summary>Top three examples per metric at ×8</summary>
+
+[![Native ×8 matched crops ordered by metric and relative gain](reports/rescore_100k/gallery/x8_gallery.png)](reports/rescore_100k/gallery/x8_gallery.png)
+
+</details>
+
+Each row uses the same crop coordinates for Bicubic, SwinIR-S, PA-SFIR and HR. Bicubic is a display baseline upsampled from the saved LR input. Individual FFHQ image licenses apply.
 
 ## Model Zoo
 
@@ -358,7 +365,8 @@ docs/                     Architecture and visual teaser
 src/                      Model, training, inference and metrics code
 scripts/                  Dataset, training and monitoring scripts
 dataset/                  Tracked split manifest and IDs
-reports/final/             Evaluation tables, per-image scores and figures
+reports/rescore_100k/     Seven metrics, paired differences and ranked galleries
+reports/final/            Original evaluation tables and figures
 runs/                     Downloaded experiment folders (Git-ignored)
 ~~~
 

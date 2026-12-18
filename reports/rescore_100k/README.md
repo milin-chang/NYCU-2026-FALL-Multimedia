@@ -23,3 +23,17 @@ Both scores use only the reconstructed image. Neither score measures identity pr
 
 - [DSL-FIQA](https://github.com/DSL-FIQA/DSL-FIQA/tree/902112988a7b9ff0fc37fd41be87164f2066add9) uses the custom DE and IQA checkpoints. We used MTCNN and FaceXFormer with the upstream 512-pixel alignment procedure and a 100% bounding-box margin. Each image score averages 20 predictions on 384 × 384 crops with landmark guidance. We reset NumPy RandomState to 20 plus the numeric image ID for each output, so models share the crop sampling sequence for each face. Alignment is computed independently per output.
 - MUSIQ uses the general-purpose KoNiQ-10k checkpoint in PyIQA 0.1.16. We evaluate it on the same face images. It has no face-specific alignment step.
+
+## Relative-gain galleries
+
+We rescored both 100K models on 125 saved outputs each at ×4 and ×8. For each metric and scale we divided each paired score difference by the corresponding positive SwinIR-S score and multiplied by 100. Ordering uses full precision. Ties are resolved by ascending filename. Highest percentages can occur at lower baselines, so each panel also gives both raw scores.
+
+[rankings.csv](gallery/rankings.csv) lists all 500 comparisons, including negative changes. The top three per group include the manually chosen (x, y) origin and side length of the displayed crop in HR pixels. Changing the illustration box does not change the rank. The top example in each group also has a 1920 × 1080 panel with both metrics.
+
+To regenerate the figures and ranking table, prepare the native ×4 and ×8 dataset inputs and extract the four corresponding 100K archives under runs as described in the [project README](../../README.md). Install NumPy, Pillow and Matplotlib, then run from the repository root.
+
+~~~sh
+python reports/rescore_100k/gallery/render.py
+~~~
+
+The renderer reads the saved scores from [per_image.csv](per_image.csv). No training or model inference is required to redraw the figures.
