@@ -37,3 +37,9 @@ python reports/rescore_100k/gallery/render.py
 ~~~
 
 The renderer reads the saved scores from [per_image.csv](per_image.csv). No training or model inference is required to redraw the figures.
+
+## Visual detail gallery
+
+The main gallery uses a separate set of eight [64 × 64 regions](gallery/visible.csv). We screened images with positive relative changes on both scores. We scanned grayscale windows on an eight-pixel grid for large model differences and lower error against HR, then inspected candidates visually. Each displayed region also has lower RGB root mean square error for PA-SFIR on the original 8-bit pixels. The gallery does not establish human preferences or replace test-set statistics.
+
+Run `python reports/rescore_100k/gallery/visible.py` after the ranking script to regenerate the homepage image, detail panels and self-contained viewer. DSL-FIQA and TOPIQ-FR values come from the whole-image evaluation. The viewer embeds the original crops as lossless PNGs.

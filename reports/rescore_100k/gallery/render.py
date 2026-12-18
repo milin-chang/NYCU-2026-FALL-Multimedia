@@ -154,7 +154,7 @@ if __name__=='__main__':
     with (OUT.parent/'per_image.csv').open() as f:
         scores={(r['run'],r['image']):r for r in csv.DictReader(f)}
     best=[r for r in rows if r['rank']==1]
-    gallery(best,source,ROOT/'docs/teaser_gallery.png')
+    gallery(best,source,OUT/'ranked.png')
     for s in [4,8]:
         gallery([r for r in rows if r['scale']==s and r['rank']<=3],source,OUT/f'x{s}_gallery.png')
     for r in best:slide(r,source,scores)
