@@ -2,9 +2,11 @@
 
 How much do training crop size, learned spatial gain and wavelet processing affect face super-resolution? We changed one factor at a time and evaluated all four models on the same 125 FFHQ faces after 30,000 training steps.
 
-**Full led on seven of eight metrics.** No Gain had the highest UQI. The largest PSNR change came from training on smaller crops, which reduced PSNR by 0.0377 dB.
+**Full led on six of seven metrics.** No Wavelet had the lowest mean PieAPP error. Training with 64 × 64 crops reduced mean PSNR by 0.0377 dB.
 
 ## Compare the images
+
+[View matched crops, absolute error maps and local metric scores](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/tree/315551025_PA-SFIR_ablation_visuals#readme)
 
 The [30K release](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/tag/pasfir-x8-ablation-30k) contains 500 super-resolved PNGs across four archives. Each ZIP contains 125 images and no model weights. You can compare the outputs without installing anything.
 
@@ -19,20 +21,32 @@ Extract the archives into one folder. Open the same filename in each subfolder t
 
 ## Test results
 
-Each cell is the mean over 125 test images. Arrows show the preferred direction. Bold marks the best mean in each row. The [full-precision CSV](reports/ablation_x8_30k/test_comparison.csv) also reports each variant minus Full.
+We rescored saved RGB outputs on the same 125 FFHQ test faces per model. Each value is a mean over images. Arrows show the preferred direction. Bold marks the best mean in each row.
+
+[Mean scores](reports/rescore_30k/summary.csv) · [Per-image scores](reports/rescore_30k/per_image.csv) · [Paired differences and 95% intervals](reports/rescore_30k/paired.csv) · [Evaluation protocol](reports/rescore_30k/README.md)
+
+### General metrics
 
 | Metric | Full | Patch 64 | No Gain | No Wavelet |
 | --- | ---: | ---: | ---: | ---: |
 | PSNR (dB) ↑ | **31.206921** | 31.169264 | 31.201371 | 31.200192 |
 | SSIM ↑ | **0.951939** | 0.951318 | 0.951883 | 0.951841 |
 | LPIPS ↓ | **0.367588** | 0.370206 | 0.368139 | 0.368243 |
-| DISTS ↓ | **0.217570** | 0.217759 | 0.217748 | 0.217972 |
-| MS-SSIM ↑ | **0.941072** | 0.940561 | 0.941026 | 0.941006 |
-| FSIM ↑ | **0.976723** | 0.976364 | 0.976689 | 0.976663 |
-| VIFp ↑ | **0.359087** | 0.357352 | 0.358904 | 0.358876 |
-| UQI ↑ | 0.980123 | 0.979765 | **0.980353** | 0.979588 |
+| TOPIQ-FR ↑ | **0.462953** | 0.461439 | 0.462530 | 0.462390 |
+| PieAPP ↓ | 2.543377 | 2.552717 | 2.547107 | **2.540209** |
 
-Removing learned gain reduced PSNR by 0.0056 dB and increased UQI by 0.000231. Removing wavelet processing reduced PSNR by 0.0067 dB. These small differences describe one seed at a fixed training step. The crop comparison also changes the number of pixels seen per update by a factor of four, so it cannot isolate the effect of spatial context alone.
+### Face-domain evaluation
+
+DSL-FIQA estimates facial image quality. MUSIQ is a general image quality model applied here to faces. Both score the output without a reference image. Neither measures identity preservation or directly records human preference.
+
+| Metric | Full | Patch 64 | No Gain | No Wavelet |
+| --- | ---: | ---: | ---: | ---: |
+| DSL-FIQA ↑ | **0.498083** | 0.494197 | 0.496620 | 0.496557 |
+| MUSIQ ↑ | **48.682090** | 48.331372 | 48.548518 | 48.539147 |
+
+Full had higher PSNR, SSIM and TOPIQ-FR and lower LPIPS than No Wavelet. PieAPP ranked them in the opposite order. The average error was 0.003168 lower for No Wavelet. These differences describe one training seed. Patch 64 also changes the number of pixels seen per update by a factor of four, so the comparison cannot isolate spatial context alone.
+
+The [original training-time comparison](reports/ablation_x8_30k/test_comparison.csv) uses eight metrics. The seven-metric tables above come from a separate evaluation of the saved PNGs.
 
 ## Experimental setup
 
@@ -66,7 +80,7 @@ If you already have the aligned FFHQ PNGs in `dataset/ffhq_1024/{train,val,test}
 
 ### 3. Run the four variants
 
-Use a fresh suite name for each invocation. The optional preflight runs two steps per variant with one validation image and one test image. Only the full run produces the comparison CSV.
+Use a fresh suite name for each invocation. The optional preflight runs two steps per variant with one validation image and one test image. Only the full run produces the original eight-metric comparison CSV. The [rescoring protocol](reports/rescore_30k/README.md) documents the separate evaluation.
 
 ~~~powershell
 & $python ./src/run_pasfir_x8_ablation.py --name x8_check --preflight
