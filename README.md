@@ -1,106 +1,175 @@
-# PA-SFIR ×8 ablation study
+# PA-SFIR ×8 · Matched visual comparisons
 
-How much do training crop size, learned spatial gain and wavelet processing affect face super-resolution? We changed one factor at a time and evaluated all four models on the same 125 FFHQ faces after 30,000 training steps.
+How well does a whole-image score describe a specific feature? Compare four 30K reconstructions with the high-resolution (HR) reference. The cyan box marks exactly the same 192 × 192 pixels in every column. Click a figure to see it at full resolution.
 
-**Full led on six of seven metrics.** No Wavelet had the lowest mean PieAPP error. Training with 64 × 64 crops reduced mean PSNR by 0.0377 dB.
+[Eye](#eye) · [Mouth](#mouth) · [Hair](#hair) · [Glasses](#glasses) · [All 125 faces](reports/rescore_30k/summary.csv) · [Training and results](STUDY.md)
 
-## Compare the images
+**Reading the maps.** The middle row shows identical crops at 2× magnification in the original figure. The bottom row shows the mean absolute RGB error per pixel against HR. Darker means closer to HR. Every map uses the same 0–40 scale on 8-bit RGB values. Brighter errors above 40 share the top color. The MAE caption summarizes the unclipped map. It is a visualization aid.
 
-[View matched crops, absolute error maps and local metric scores](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/tree/315551025_PA-SFIR_ablation_visuals#readme)
+**Selection.** We scanned 192 × 192 windows at a 32-pixel stride on all 125 images. We inspected large local error differences between Full and individual variants in different areas of the face and selected four illustrative examples. These are deliberately selected cases. They cannot establish a general advantage for an anatomical region or a human preference.
 
-The [30K release](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/tag/pasfir-x8-ablation-30k) contains 500 super-resolved PNGs across four archives. Each ZIP contains 125 images and no model weights. You can compare the outputs without installing anything.
+## Eye
 
-| Variant | LR training input | Change from Full | Images |
-| --- | --- | --- | --- |
-| Full | 128 × 128 | Complete PA-SFIR with learned gain and wavelet processing | [ZIP](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-x8-ablation-30k/pasfir-x8-ablation-30k-full-sr.zip) |
-| Patch 64 | 64 × 64 | Train on random crops with the same architecture | [ZIP](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-x8-ablation-30k/pasfir-x8-ablation-30k-patch64-sr.zip) |
-| No Gain | 128 × 128 | Set the spatial and high-frequency gains to one | [ZIP](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-x8-ablation-30k/pasfir-x8-ablation-30k-no-gain-sr.zip) |
-| No Wavelet | 128 × 128 | Replace the wavelet feed-forward network with a plain MLP | [ZIP](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/download/pasfir-x8-ablation-30k/pasfir-x8-ablation-30k-no-wavelet-sr.zip) |
+**FFHQ 29721.** Patch 64 leads on four of the five crop metrics. Its PSNR exceeds Full by 0.194 dB here. LPIPS instead favors No Wavelet.
 
-Extract the archives into one folder. Open the same filename in each subfolder to compare the same face at the same zoom. For example, compare `full/00051.png` with `patch64/00051.png`, `no_gain/00051.png` and `no_wavelet/00051.png`. All variants use full images at test time.
+[![Eye crops and absolute error maps](comparison/29721.png)](comparison/29721.png)
 
-## Test results
-
-We rescored saved RGB outputs on the same 125 FFHQ test faces per model. Each value is a mean over images. Arrows show the preferred direction. Bold marks the best mean in each row.
-
-[Mean scores](reports/rescore_30k/summary.csv) · [Per-image scores](reports/rescore_30k/per_image.csv) · [Paired differences and 95% intervals](reports/rescore_30k/paired.csv) · [Evaluation protocol](reports/rescore_30k/README.md)
-
-### General metrics
+**General metrics on the crop**
 
 | Metric | Full | Patch 64 | No Gain | No Wavelet |
 | --- | ---: | ---: | ---: | ---: |
-| PSNR (dB) ↑ | **31.206921** | 31.169264 | 31.201371 | 31.200192 |
-| SSIM ↑ | **0.951939** | 0.951318 | 0.951883 | 0.951841 |
-| LPIPS ↓ | **0.367588** | 0.370206 | 0.368139 | 0.368243 |
-| TOPIQ-FR ↑ | **0.462953** | 0.461439 | 0.462530 | 0.462390 |
-| PieAPP ↓ | 2.543377 | 2.552717 | 2.547107 | **2.540209** |
+| PSNR (dB) ↑ | 29.388416 | **29.582434** | 29.419041 | 29.440889 |
+| SSIM ↑ | 0.807963 | **0.811010** | 0.808093 | 0.808805 |
+| LPIPS ↓ | 0.370898 | 0.371683 | 0.371944 | **0.370604** |
+| TOPIQ-FR ↑ | 0.446278 | **0.451756** | 0.447324 | 0.446799 |
+| PieAPP ↓ | 2.334416 | **2.256017** | 2.400899 | 2.322672 |
 
-### Face-domain evaluation
+<details>
+<summary>Same image · seven whole-image scores</summary>
 
-DSL-FIQA estimates facial image quality. MUSIQ is a general image quality model applied here to faces. Both score the output without a reference image. Neither measures identity preservation or directly records human preference.
+**General metrics**
 
 | Metric | Full | Patch 64 | No Gain | No Wavelet |
 | --- | ---: | ---: | ---: | ---: |
-| DSL-FIQA ↑ | **0.498083** | 0.494197 | 0.496620 | 0.496557 |
-| MUSIQ ↑ | **48.682090** | 48.331372 | 48.548518 | 48.539147 |
+| PSNR (dB) ↑ | 31.896208 | **31.907026** | 31.902430 | 31.900339 |
+| SSIM ↑ | 0.950076 | 0.949974 | **0.950134** | 0.950066 |
+| LPIPS ↓ | **0.390754** | 0.391137 | 0.391543 | 0.391043 |
+| TOPIQ-FR ↑ | 0.432651 | **0.435277** | 0.432722 | 0.432233 |
+| PieAPP ↓ | 2.723588 | **2.711244** | 2.719735 | 2.712629 |
 
-Full had higher PSNR, SSIM and TOPIQ-FR and lower LPIPS than No Wavelet. PieAPP ranked them in the opposite order. The average error was 0.003168 lower for No Wavelet. These differences describe one training seed. Patch 64 also changes the number of pixels seen per update by a factor of four, so the comparison cannot isolate spatial context alone.
+**Face-domain evaluation**
 
-The [original training-time comparison](reports/ablation_x8_30k/test_comparison.csv) uses eight metrics. The seven-metric tables above come from a separate evaluation of the saved PNGs.
+| Metric | Full | Patch 64 | No Gain | No Wavelet |
+| --- | ---: | ---: | ---: | ---: |
+| DSL-FIQA ↑ | 0.504279 | **0.507105** | 0.502371 | 0.504369 |
+| MUSIQ ↑ | 46.702263 | **47.649445** | 47.040203 | 46.917721 |
 
-## Experimental setup
+</details>
 
-- **Data** — The [fixed FFHQ split](dataset/ffhq_hf_split_seed42_1000_125_125.json) contains 1,000 training, 125 validation and 125 test images. Antialiased bicubic downsampling maps each 1024 × 1024 image directly to 128 × 128.
-- **Training** — Each variant starts from scratch with seed 42, batch size 1, BF16, Adam and pixel L1 loss. The 100,000-step schedule keeps the learning rate at 0.0002 throughout the first 30,000 steps.
-- **Evaluation** — Validation runs every 10,000 steps. Test scores use the final exponential moving average (EMA) weights at step 30,000 with decay 0.999.
+## Mouth
 
-## Reproduce the study
+**FFHQ 13178.** Full leads on SSIM, LPIPS, TOPIQ-FR and PieAPP around the lips and teeth. Patch 64 has a small PSNR advantage.
 
-These optional steps train all four variants sequentially on one GPU. For the existing results, use the downloads above. The [original PA-SFIR branch](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/tree/315551025_PA-SFIR) covers the separate 100K experiments.
+[![Mouth crops and absolute error maps](comparison/13178.png)](comparison/13178.png)
 
-### 1. Set up the environment
+**General metrics on the crop**
 
-Use Windows PowerShell with Git, Python 3.11, `uv` and a CUDA GPU that supports BF16.
+| Metric | Full | Patch 64 | No Gain | No Wavelet |
+| --- | ---: | ---: | ---: | ---: |
+| PSNR (dB) ↑ | 31.990320 | **32.001892** | 31.851625 | 31.925365 |
+| SSIM ↑ | **0.910637** | 0.910193 | 0.909104 | 0.910302 |
+| LPIPS ↓ | **0.214990** | 0.226402 | 0.222802 | 0.222067 |
+| TOPIQ-FR ↑ | **0.616133** | 0.610023 | 0.611025 | 0.612842 |
+| PieAPP ↓ | **3.071269** | 3.405950 | 3.351498 | 3.183121 |
 
-~~~powershell
-git clone --single-branch --branch 315551025_PA-SFIR_ablation https://github.com/milin-chang/NYCU-2026-FALL-Multimedia.git PA-SFIR-ablation
-Set-Location PA-SFIR-ablation
-./src/setup.ps1
-$python = "./src/.venv/Scripts/python.exe"
+<details>
+<summary>Same image · seven whole-image scores</summary>
+
+**General metrics**
+
+| Metric | Full | Patch 64 | No Gain | No Wavelet |
+| --- | ---: | ---: | ---: | ---: |
+| PSNR (dB) ↑ | **35.730881** | 35.727901 | 35.716862 | 35.715340 |
+| SSIM ↑ | **0.970674** | 0.970338 | 0.970610 | 0.970565 |
+| LPIPS ↓ | **0.304644** | 0.306993 | 0.305039 | 0.305528 |
+| TOPIQ-FR ↑ | 0.523763 | **0.527014** | 0.523703 | 0.525126 |
+| PieAPP ↓ | **1.759163** | 1.806978 | 1.801101 | 1.769249 |
+
+**Face-domain evaluation**
+
+| Metric | Full | Patch 64 | No Gain | No Wavelet |
+| --- | ---: | ---: | ---: | ---: |
+| DSL-FIQA ↑ | **0.514253** | 0.507304 | 0.510615 | 0.512617 |
+| MUSIQ ↑ | **55.641068** | 55.186306 | 55.315536 | 55.123543 |
+
+</details>
+
+## Hair
+
+**FFHQ 17576.** Full has the highest PSNR and the lowest LPIPS and PieAPP errors on these strands. No Gain leads on SSIM and TOPIQ-FR.
+
+[![Hair crops and absolute error maps](comparison/17576.png)](comparison/17576.png)
+
+**General metrics on the crop**
+
+| Metric | Full | Patch 64 | No Gain | No Wavelet |
+| --- | ---: | ---: | ---: | ---: |
+| PSNR (dB) ↑ | **23.287848** | 23.112600 | 23.276443 | 23.185904 |
+| SSIM ↑ | 0.583938 | 0.571676 | **0.584667** | 0.580283 |
+| LPIPS ↓ | **0.427211** | 0.450603 | 0.433006 | 0.430043 |
+| TOPIQ-FR ↑ | 0.506524 | 0.497136 | **0.507413** | 0.503046 |
+| PieAPP ↓ | **3.507337** | 3.916270 | 3.623204 | 3.736782 |
+
+<details>
+<summary>Same image · seven whole-image scores</summary>
+
+**General metrics**
+
+| Metric | Full | Patch 64 | No Gain | No Wavelet |
+| --- | ---: | ---: | ---: | ---: |
+| PSNR (dB) ↑ | **30.505707** | 30.429270 | 30.505383 | 30.491686 |
+| SSIM ↑ | **0.972274** | 0.971471 | 0.972257 | 0.972199 |
+| LPIPS ↓ | **0.226774** | 0.230615 | 0.228190 | 0.226815 |
+| TOPIQ-FR ↑ | 0.537109 | 0.532523 | 0.536676 | **0.537756** |
+| PieAPP ↓ | **2.061286** | 2.155153 | 2.099462 | 2.081451 |
+
+**Face-domain evaluation**
+
+| Metric | Full | Patch 64 | No Gain | No Wavelet |
+| --- | ---: | ---: | ---: | ---: |
+| DSL-FIQA ↑ | **0.423763** | 0.418432 | 0.419017 | 0.422949 |
+| MUSIQ ↑ | 48.947243 | 48.841354 | 49.054867 | **49.083721** |
+
+</details>
+
+## Glasses
+
+**FFHQ 56980.** No Wavelet leads on PSNR, SSIM and TOPIQ-FR along the frame. LPIPS favors Full and PieAPP favors Patch 64.
+
+[![Glasses crops and absolute error maps](comparison/56980.png)](comparison/56980.png)
+
+**General metrics on the crop**
+
+| Metric | Full | Patch 64 | No Gain | No Wavelet |
+| --- | ---: | ---: | ---: | ---: |
+| PSNR (dB) ↑ | 29.277561 | 29.405102 | 29.261456 | **29.482132** |
+| SSIM ↑ | 0.854006 | 0.856348 | 0.854660 | **0.858203** |
+| LPIPS ↓ | **0.288713** | 0.295492 | 0.288839 | 0.294792 |
+| TOPIQ-FR ↑ | 0.543219 | 0.546587 | 0.546644 | **0.551607** |
+| PieAPP ↓ | 2.301759 | **2.260310** | 2.335728 | 2.272301 |
+
+<details>
+<summary>Same image · seven whole-image scores</summary>
+
+**General metrics**
+
+| Metric | Full | Patch 64 | No Gain | No Wavelet |
+| --- | ---: | ---: | ---: | ---: |
+| PSNR (dB) ↑ | **31.487455** | 31.456444 | 31.473131 | 31.470589 |
+| SSIM ↑ | **0.958927** | 0.958466 | 0.958780 | 0.958811 |
+| LPIPS ↓ | **0.342566** | 0.343830 | 0.342685 | 0.343332 |
+| TOPIQ-FR ↑ | 0.474717 | 0.471447 | 0.473235 | **0.474889** |
+| PieAPP ↓ | 2.644489 | **2.617500** | 2.641357 | 2.635730 |
+
+**Face-domain evaluation**
+
+| Metric | Full | Patch 64 | No Gain | No Wavelet |
+| --- | ---: | ---: | ---: | ---: |
+| DSL-FIQA ↑ | 0.395327 | **0.399321** | 0.397396 | 0.395882 |
+| MUSIQ ↑ | **42.277592** | 41.945740 | 42.192348 | 41.652229 |
+
+</details>
+
+## Data and reproduction
+
+We evaluated the five full-reference metrics directly on each 192 × 192 RGB crop before display enlargement. Compare variants within one table. Cropping changes the metric input and its context. DSL-FIQA and MUSIQ use the complete reconstructed image as input. DSL-FIQA evaluates aligned faces and MUSIQ is a general-purpose quality predictor.
+
+[Crop scores](comparison/local_scores.csv) · [Coordinates and errors](comparison/crops.csv) · [Whole-image scores](reports/rescore_30k/per_image.csv) · [Metric settings](reports/rescore_30k/README.md)
+
+Extract all four [30K ZIPs](https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/releases/tag/pasfir-x8-ablation-30k) into a common directory named sr. Provide the corresponding FFHQ reference PNGs in the test folder. With NumPy, Pillow and Matplotlib installed, regenerate the figures and coordinate CSV from the repository root.
+
+~~~sh
+python comparison/render.py --hr dataset/ffhq_1024/test --sr sr
 ~~~
 
-### 2. Prepare the ×8 inputs
-
-If you already have the aligned FFHQ PNGs in `dataset/ffhq_1024/{train,val,test}` matching the manifest, skip the download command.
-
-~~~powershell
-./scripts/download_ffhq_split.ps1
-& $python ./src/prepare_bicubic.py --scale 8
-~~~
-
-### 3. Run the four variants
-
-Use a fresh suite name for each invocation. The optional preflight runs two steps per variant with one validation image and one test image. Only the full run produces the original eight-metric comparison CSV. The [rescoring protocol](reports/rescore_30k/README.md) documents the separate evaluation.
-
-~~~powershell
-& $python ./src/run_pasfir_x8_ablation.py --name x8_check --preflight
-& $python ./src/run_pasfir_x8_ablation.py --name x8_30k
-~~~
-
-| Output | Path for the full run |
-| --- | --- |
-| Progress and logs | `reports/x8_30k/suite_status.json` and `reports/x8_30k/<variant>.log` |
-| Final checkpoint | `runs/x8_30k_<variant>/checkpoints/step_030000.pth` |
-| Test images | `runs/x8_30k_<variant>/test/sr/` |
-| Per-image scores | `runs/x8_30k_<variant>/test/per_image.csv` |
-| Comparison | `reports/x8_30k/test_comparison.csv` |
-
-Replace `<variant>` with `full`, `patch64`, `no_gain` or `no_wavelet`.
-
-The [experiment runner](src/run_pasfir_x8_ablation.py) defines the four configurations and checks that test filenames match. See the [model changes](src/network_replacestl_ablation.py), [training loop](src/train_lightweight.py) and [metric definitions](src/quality_eval.py) for implementation details.
-
-## Acknowledgements
-
-This project builds on [SwinIR](https://github.com/JingyunLiang/SwinIR) and [KAIR](https://github.com/cszn/KAIR). We acknowledge the authors of SAFMN, ESC and WaveFace for their spatial, efficient attention and frequency-processing ideas, and the creators of [FFHQ](https://github.com/NVlabs/ffhq-dataset).
-
-The KAIR base code is covered by [its MIT license](src/LICENSE-KAIR). Dataset images are subject to their respective licenses. This is a course research implementation, not an official release of the referenced papers.
+Coordinates use the upper-left origin and exclude the right and bottom boundaries. The reference has zero error by definition. Its error panel holds the shared legend.
