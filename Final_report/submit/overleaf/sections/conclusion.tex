@@ -1,0 +1,6 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+PA-SFIR yields small PSNR gains over SwinIR-S at native $\times4$ and $\times8$ while reducing parameters and measured latency. The W32 ablation quantifies the fidelity cost of replacing attention with partial convolution. Full-face training gives the largest whole-image PSNR gain among the crop, gain, and FFN changes, while the masked eye results favor crop training.
+
+The study covers aligned portraits, synthetic bicubic degradation, one training seed, and one GPU stack. Follow-up experiments could test group photographs, occlusion, and real blur or compression. Matched-crop comparisons on newer SR backbones and repeated seeds would help isolate the modules' contribution.

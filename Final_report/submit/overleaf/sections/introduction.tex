@@ -1,0 +1,16 @@
+\section{Introduction}
+
+\begin{figure*}[!t]
+  \centering
+  \resizebox{\textwidth}{!}{\input{figures/architecture}}
+  \caption{PA-SFIR dataflow. (a) Four residual groups each run one W32 attention layer and five PA-SF blocks. Each PA-SF block combines (b) a partial convolutional update and (d) a wavelet FFN. The centered multiscale branch in (c) computes $G$ and $G_{1/2}$ once and shares them across the corresponding paths. LN denotes layer normalization.}
+  \label{fig:architecture}
+\end{figure*}
+
+Face super-resolution (SR) reconstructs a larger image from a small portrait. A low-resolution profile photo, for example, can retain the outline of a face while losing details such as an eye reflection or the boundary of an eyeglass frame. Bicubic interpolation increases the sample count by interpolating local intensities. Learned SR can use examples of similar patterns to estimate what the finer structure should look like.
+
+SwinIR~\cite{liang2021swinir} uses residual groups of window-attention layers to model relationships between image features. In our SwinIR-S baseline, each of the four groups contains six such layers. This gives the model repeated opportunities to mix spatial information, with a corresponding inference cost. The baseline also trains on randomly drawn $64{\times}64$ low-resolution (LR) crops. Those crops can show individual features, but one crop may exclude the spatial relationship between the eyes, mouth, and facial contour. We investigate how to retain useful context in both the architecture and the training input.
+
+PA-SFIR retains one larger window-attention layer per group and uses partial convolution for the other feature updates (\cref{fig:architecture}). A shared, multiscale spatial gain adapts those updates to position. A Haar-wavelet feed-forward network (FFN) uses the gain to guide its high-frequency corrections, and full-face training gives the model the complete LR portrait at each update. We evaluate the resulting method with three experiments. The first compares reconstruction and inference speed with SwinIR-S. The second changes the crop size or one component at a time. The third asks whether the whole-image benefit of full-face training also appears in individual face regions.
+
+\Cref{sec:background} describes the methods behind these choices. \Cref{sec:method} gives the model and training procedure. The experiments in \cref{sec:experiments} cover the baseline comparison (\cref{sec:baseline}), ablation (\cref{sec:ablation}), and regional analysis (\cref{sec:regional}). \Cref{sec:conclusion} summarizes the trade-offs.

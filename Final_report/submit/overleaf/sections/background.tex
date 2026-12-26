@@ -1,0 +1,11 @@
+\section{Background and Related Work}
+\label{sec:background}
+
+\paragraph{Window attention and convolution.}
+SwinIR applies attention within local windows and shifts the window grid across layers so features can interact across window boundaries~\cite{liang2021swinir}. It extracts shallow features, refines them through residual groups, and reconstructs the high-resolution (HR) output. ESC shows how a shared large convolution and input-dependent small kernels can replace some attention operations in efficient SR~\cite{lee2025esc}. PA-SFIR combines this partial-convolution design with the SwinIR-S reconstruction head and retains regular and shifted windows across successive groups.
+
+\paragraph{Spatial modulation.}
+Spatially Adaptive Feature Modulation (SAFM) derives responses at multiple scales so the model can adjust feature updates across an image~\cite{sun2023safmn}. In a face image, a broad surface such as the cheek and a narrow edge such as an eyelid represent different reconstruction problems. This motivates making the strength of the update spatially varying. PA-SFIR computes a single centered gain from the shallow LR features and reuses it across the network.
+
+\paragraph{Frequency-aware face restoration.}
+A Haar transform represents a local $2{\times}2$ tile as one low-frequency coefficient and three detail coefficients. WaveFace uses frequency separation for blind face restoration with a low-frequency diffusion stage~\cite{miao2024waveface}. In the paired bicubic setting studied here, the transform operates inside the FFN on hidden feature maps. This design keeps inference to one feed-forward pass. The next section specifies the coupling between the spatial gain and band corrections.

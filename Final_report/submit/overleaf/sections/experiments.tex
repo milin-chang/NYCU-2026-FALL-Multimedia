@@ -1,0 +1,162 @@
+\section{Experiments and Discussion}
+\label{sec:experiments}
+
+\subsection{Shared Setup and Measurements}
+
+We use 1,250 aligned $1024{\times}1024$ RGB portraits from Flickr-Faces-HQ (FFHQ)~\cite{karras2019stylegan}. The seed-42 manifest fixes 1,000 training, 125 validation, and 125 test images. The \href{https://github.com/NVlabs/ffhq-dataset}{FFHQ download and license information}, the \href{https://huggingface.co/datasets/marcosv/ffhq-dataset}{download mirror}, and the \href{https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/tree/315551025_PA-SFIR/dataset}{project dataset manifest} identify the data. We generate LR images directly at $256{\times}256$ for $\times4$ and $128{\times}128$ for $\times8$ using antialiased bicubic downsampling. All configurations use a single training seed (42), batch size one, BF16 mixed precision, Adam with $(\beta_1,\beta_2)=(0.9,0.999)$ and initial learning rate $2{\times}10^{-4}$, and pixel L1 loss. We validate every 10,000 updates and test with the fixed final EMA checkpoint. The single-seed design permits matched image-level comparisons. It leaves variability across training seeds unmeasured.
+
+PSNR measures pixel fidelity in dB and SSIM measures local structure~\cite{wang2004ssim}. LPIPS, DISTS, TOPIQ-FR, and PieAPP compare outputs with the paired HR image using different perceptual or feature criteria~\cite{zhang2018lpips,ding2022dists,chen2024topiq,prashnani2018pieapp}. DSL-FIQA estimates face image quality from the output alone~\cite{chen2024dsl}. MUSIQ is a general no-reference quality estimate applied to the reconstructed faces~\cite{ke2021musiq}. We evaluate saved full RGB outputs with no external border cropping or luminance conversion for the baseline comparison. The DSL-FIQA evaluation uses independently aligned faces and averages 20 crop predictions per image with the same crop sampling seed for each matched filename. Both no-reference metrics provide model scores. Identity verification and human preference require separate measurements.
+
+For an image-level metric $m$, define a signed improvement $d_i$ as
+\begin{equation}
+ d_i=q_m\bigl(m(\widehat Y_i^{\mathrm{new}})-m(\widehat Y_i^{\mathrm{ref}})\bigr),
+ \qquad q_m\in\{-1,+1\},
+\label{eq:difference}
+\end{equation}
+with the same HR target supplied to each score wherever required. The sign $q_m$ is $+1$ for higher-is-better and $-1$ for lower-is-better. Thus positive values in \cref{eq:difference} favor the new configuration. We report the arithmetic mean and, for the paired PSNR differences, the sample standard deviation across matched filenames. Baseline PSNR intervals use the 2.5th and 97.5th percentiles of 10,000 bootstrap means, sampling 125 paired image IDs with replacement each time (seed 42). These descriptive intervals apply to the fixed checkpoints.
+
+\subsection{Experiment 1: Baseline Comparison}
+\label{sec:baseline}
+
+\textbf{Aim and design.} Does PA-SFIR improve reconstruction while reducing inference cost relative to SwinIR-S? At each scale both models train from scratch for 100,000 updates on the same split. The learning rate halves at 50K, 80K, 90K, and 95K. The baseline uses $64{\times}64$ LR crops and six W8 STLs per group. PA-SFIR uses full LR inputs and the architecture in \cref{sec:method}. Both process the same complete LR images at test time. The comparison measures the combined change in architecture and training crop.
+
+\begin{table}[!t]
+\centering
+\caption{Experiment 1 whole-image test scores. Each entry is a mean over the same 125 portraits per scale. Bold marks the better mean in each pair. DISTS comes from the original test pass, and the other scores follow the archived seven-metric evaluation.}
+\label{tab:baseline}
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Bicubic $\times4$} & \multicolumn{2}{c}{Bicubic $\times8$}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Metric & SwinIR-S & PA-SFIR & SwinIR-S & PA-SFIR\\
+\midrule
+PSNR (dB) $\uparrow$ & 35.061941 & \textbf{35.193738} & 31.461402 & \textbf{31.482407}\\
+SSIM $\uparrow$ & 0.997596 & \textbf{0.997643} & 0.954678 & \textbf{0.954806}\\
+LPIPS $\downarrow$ & 0.208268 & \textbf{0.204868} & 0.349925 & \textbf{0.347822}\\
+DISTS $\downarrow$ & 0.111435 & \textbf{0.108825} & \textbf{0.211827} & 0.213633\\
+TOPIQ-FR $\uparrow$ & 0.739976 & \textbf{0.752652} & 0.484076 & \textbf{0.486117}\\
+PieAPP $\downarrow$ & 1.038881 & \textbf{0.996416} & 2.373075 & \textbf{2.364088}\\
+DSL-FIQA $\uparrow$ & 0.689856 & \textbf{0.693373} & 0.546316 & \textbf{0.550349}\\
+MUSIQ $\uparrow$ & 64.729330 & \textbf{65.475466} & 52.794642 & \textbf{53.241863}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Reconstruction.} In \cref{tab:baseline}, PA-SFIR improves eight of eight means at $\times4$ and seven of eight at $\times8$. The mean paired PSNR gain at $\times4$ is $+0.1318$\,dB (SD $0.0671$\,dB, 95\% interval $[0.1202,0.1437]$\,dB), with higher PSNR on 125 of 125 images. At $\times8$ the mean gain is $+0.0210$\,dB (SD $0.0601$\,dB, 95\% interval $[0.0098,0.0304]$\,dB), with higher PSNR on 92 of 125 images. Mean LPIPS decreases at both scales. The mean DISTS increase of 0.001806 at $\times8$ shows that perceptual metrics can rank the same outputs differently.
+
+\begin{table}[!t]
+\centering
+\caption{Experiment 1 inference efficiency. Median [quartile 1, quartile 3] over 36 forwards per model and scale. The speedup is the ratio of medians.}
+\label{tab:inference}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Scale & Model & Parameters & Forward (ms) & Speedup\\
+\midrule
+$\times4$ & SwinIR-S & 929,628 & \shortstack{440.64\\{\footnotesize [428.61, 444.42]}} & \\
+ & PA-SFIR & 821,081 & \shortstack{54.79\\{\footnotesize [53.85, 58.42]}} & $8.04{\times}$\\
+\addlinespace
+$\times8$ & SwinIR-S & 1,007,532 & \shortstack{121.15\\{\footnotesize [117.97, 124.52]}} & \\
+ & PA-SFIR & 898,985 & \shortstack{31.52\\{\footnotesize [30.99, 32.51]}} & $3.84{\times}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Inference cost.} For \cref{tab:inference}, we use an RTX 5070 Ti, BF16 and batch size one. We time interleaved, synchronized forwards with the 100K EMA checkpoints after five warm-up passes per model. The benchmark uses the same 12 LR faces at each scale and three repeats per face. It excludes decoding, transfer, and weight loading. PA-SFIR uses compiled FlexAttention for its retained windows. Its median latency is 87.6\% lower at $\times4$ and 74.0\% lower at $\times8$, alongside parameter reductions of 11.7\% and 10.8\%. These speedups describe the tested GPU and implementations, including the attention backend. The controlled changes below examine which design decisions contribute to quality and size.
+
+\begin{table*}[!t]
+\centering
+\caption{Experiment 2 whole-image scores for the final 30K EMA checkpoint at $\times8$. Bold marks the best mean. Total run time includes training, validation, and final test on the RTX 5070 Ti.}
+\label{tab:ablation}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Metric & Full & Patch64 & Unit gain & Plain FFN & W32 attention\\
+\midrule
+PSNR (dB) $\uparrow$ & 31.206921 & 31.169264 & 31.201371 & 31.200192 & \textbf{31.277370}\\
+SSIM $\uparrow$ & 0.951939 & 0.951318 & 0.951883 & 0.951841 & \textbf{0.953067}\\
+LPIPS $\downarrow$ & 0.367588 & 0.370206 & 0.368139 & 0.368243 & \textbf{0.362524}\\
+DISTS $\downarrow$ & 0.217570 & 0.217759 & 0.217748 & 0.217972 & \textbf{0.214709}\\
+MS-SSIM $\uparrow$ & 0.941072 & 0.940561 & 0.941026 & 0.941006 & \textbf{0.942048}\\
+FSIM $\uparrow$ & 0.976723 & 0.976364 & 0.976689 & 0.976663 & \textbf{0.977620}\\
+VIFp $\uparrow$ & 0.359087 & 0.357352 & 0.358904 & 0.358876 & \textbf{0.362705}\\
+UQI $\uparrow$ & 0.980123 & 0.979765 & \textbf{0.980353} & 0.979588 & 0.980299\\
+\midrule
+Parameters & 898,985 & 898,985 & 898,324 & 870,185 & 1,576,129\\
+Run time (h:min:s) & 01:17:15 & 01:14:04 & 01:15:34 & 00:59:32 & 01:32:16\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Experiment 2: Ablation Study}
+\label{sec:ablation}
+
+\textbf{Aim and design.} We take Full, the $\times8$ PA-SFIR with $128{\times}128$ LR training inputs, and change one factor per run. Patch64 uses random $64{\times}64$ LR crops with the same model. Unit gain sets both $G$ and $G_{1/2}$ to one. Plain FFN replaces the 20 Wavelet FFNs with standard FFNs. The additional W32 attention configuration replaces the 20 partial convolutions with alternating regular and shifted W32 attention while retaining the gain and Wavelet FFNs. Every variant trains for 30,000 steps from scratch at the fixed initial learning rate and evaluates the same 125 full test images.
+
+\textbf{Crop size and module trade-offs.} \Cref{tab:ablation} shows that Full improves all eight means over Patch64. The paired PSNR gain is $+0.0377$\,dB (SD $0.0280$\,dB), with gains on 118 of 125 faces. Context is one plausible contributor. Full uses four times as many HR pixels per update, so the effect of additional context and the effect of pixel coverage are combined in this comparison. Retaining learnable gain and Wavelet FFNs yields $+0.0056$\,dB (SD $0.0108$\,dB) and $+0.0067$\,dB (SD $0.0089$\,dB) relative to their respective replacements. These gains are small compared with the variation across images. Wavelet FFNs also add about 18 minutes to the full run relative to Plain FFN.
+
+W32 attention leads on seven metrics and has the second-best UQI. It gains $0.0704$\,dB over Full, while Full uses 43.0\% fewer parameters and finishes about 15 minutes sooner. The additional quality measures cover multiscale structure (MS-SSIM), feature similarity (FSIM), visual information (VIFp), and luminance, contrast, and correlation (UQI)~\cite{wang2003msssim,zhang2011fsim,sheikh2006vif,wang2002uqi}. The next experiment checks whether full-face training also helps fine facial features.
+
+\subsection{Experiment 3: Facial-Region Evaluation}
+\label{sec:regional}
+
+\begin{figure}[!t]
+ \centering
+ \includegraphics[width=.96\linewidth]{figures/region-mask.png}
+ \caption{HR input (left) and the semantic face regions (right) from the course presentation. PSNR is calculated over mask pixels. The other regional metrics use expanded bounding rectangles.}
+ \label{fig:mask}
+\end{figure}
+
+\begin{table*}[!t]
+\centering
+\caption{Experiment 3 mean gains of Full over Patch64. Counts give valid masks for PSNR and valid rectangles for the other metrics. Positive values favor Full.}
+\label{tab:regional}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Region & Pairs (mask / crop) & $\Delta$PSNR (dB) & $\Delta$SSIM & $\Delta$LPIPS & $\Delta$DISTS\\
+\midrule
+Full face  & 125 / 125 & $+0.0110$ & $+0.00068$ & $+0.00276$ & $+0.00002$\\
+Skin       & 125 / 125 & $+0.0174$ & $+0.00068$ & $+0.00276$ & $+0.00002$\\
+Hair       & 124 / 124 & $+0.0272$ & $+0.00077$ & $+0.00253$ & $-0.00013$\\
+Eyebrows   & 120 / 114 & $+0.0020$ & $+0.00021$ & $+0.00150$ & $-0.00060$\\
+Nose       & 125 / 125 & $+0.0443$ & $+0.00043$ & $+0.00136$ & $-0.00051$\\
+Lips       & 125 / 125 & $+0.0109$ & $+0.00025$ & $+0.00187$ & $+0.00015$\\
+Eyes       & 98 / 96   & $-0.0414$ & $-0.00019$ & $+0.00100$ & $-0.00129$\\
+Background & 125 / 125 & $+0.0728$ & $+0.00064$ & $+0.00266$ & $+0.00018$\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[!t]
+ \centering
+ \input{figures/eye-scatter}
+ \caption{Full minus Patch64 PSNR for 98 paired images with valid eye masks. Orange marks the 57 images where global PSNR rises and eye PSNR falls. The two outlined points appear in \cref{fig:eyes}.}
+ \label{fig:eye-psnr}
+\end{figure}
+
+\begin{figure*}[!t]
+ \centering
+ \input{figures/eye-panel}
+ \caption{Eye-region examples from the presentation. Green marks lower RGB error for Patch64, red for Full, and white similar error. Patch64 leads masked eye PSNR by 0.416\,dB on 11646 and 0.340\,dB on 24080.}
+ \label{fig:eyes}
+\end{figure*}
+
+\textbf{Aim and design.} We compare Full and Patch64 from Experiment 2 to test whether the whole-image gain extends to regions such as the eyes and lips. The \href{https://github.com/milin-chang/NYCU-2026-FALL-Multimedia/tree/4b73782263d0c3dccc5a971598f025a3774cdd59/ablation_evaluation}{archived regional evaluation} uses 19-class BiSeNet face parsing~\cite{yu2018bisenet} on the reference image. \Cref{fig:mask} illustrates the regions. The full-face region combines skin, eyebrows, eyes, nose, lips, and mouth interior. The lips region also includes mouth interior. The same HR mask is used for all variants. We omit masks with fewer than 256 pixels or a bounding-box short side below 8 pixels. For a retained mask $M_{ir}$ for image $i$ and region $r$, masked PSNR uses
+\begin{equation}
+\begin{aligned}
+ E_{ir} &= \frac{1}{3|M_{ir}|}
+  \sum_{(u,v)\in M_{ir}}\sum_{c=1}^{3}
+          \bigl(\widehat Y_{i,cuv}-Y_{i,cuv}\bigr)^2,\\
+ \mathrm{PSNR}_{ir} &= 10\log_{10}(1/E_{ir}).
+\end{aligned}
+\label{eq:mask}
+\end{equation}
+The pixel values in \cref{eq:mask} are normalized to $[0,1]$. For SSIM, LPIPS, and DISTS, we expand the mask's bounding rectangle on each side by the larger of 16 pixels and 10\% of its long side, clip it to the image, and retain rectangles with a short side of at least 64 pixels. These rectangles can contain neighboring pixels. We average signed differences over the images with a valid score for all four archived ablation variants. The number of available images varies by region and measurement.
+
+\Cref{tab:regional} shows higher masked PSNR for Full in seven of eight regions, including the nose ($+0.0443$\,dB) and background ($+0.0728$\,dB). Its gain is $+0.0110$\,dB on the full-face mask, which covers fewer pixels than the whole image in Experiment 2. In the eyes, Full loses $0.0414$\,dB (SD $0.1406$\,dB, 95\% paired bootstrap interval $[-0.0697,-0.0139]$\,dB). Patch64 leads on 62 of 98 eye masks. Across 96 eye rectangles, mean SSIM and DISTS favor Patch64, while LPIPS favors Full by 0.00100.
+
+\textbf{Qualitative examples.} In \cref{fig:eye-psnr}, 57 of 98 images gain whole-image PSNR and lose eye PSNR with Full. \Cref{fig:eyes} shows the two largest Patch64 eye-PSNR advantages in that subset, matching the presentation. The maps show differences near the eyelids and iris boundaries.

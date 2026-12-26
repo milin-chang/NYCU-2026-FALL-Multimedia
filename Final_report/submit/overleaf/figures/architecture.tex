@@ -1,0 +1,147 @@
+\begin{tikzpicture}[
+  x=1mm,y=-1mm,
+  font=\fontsize{7.4}{8.2}\selectfont,
+  panel/.style={draw=black!48,line width=.45pt,fill=white},
+  bar/.style={fill=black!6},
+  title/.style={anchor=west,font=\fontsize{8.3}{9.1}\selectfont\bfseries},
+  small label/.style={font=\fontsize{6.6}{7.3}\selectfont,inner sep=.4pt},
+  op/.style={draw=black!62,line width=.45pt,align=center,
+             fill=white,minimum height=4.1mm,inner sep=.6pt},
+  conv/.style={op,fill=blue!7},
+  attn/.style={op,fill=cyan!13},
+  gain/.style={op,fill=orange!16},
+  wave/.style={op,fill=violet!10},
+  sum/.style={circle,draw=black!70,fill=white,inner sep=0pt,
+              minimum size=3mm,font=\fontsize{7.2}{7.2}\selectfont},
+  flow/.style={-{Latex[length=1.3mm,width=.9mm]},draw=black!82,line width=.47pt},
+  link/.style={draw=black!82,line width=.47pt},
+  skip/.style={flow,draw=black!64,line width=.4pt},
+  gain flow/.style={flow,draw=orange!45!black},
+  every node/.append style={text=black!91}
+]
+\path[use as bounding box] (0,0) rectangle (175,66);
+
+% (a) Backbone and per-group residual.
+\draw[panel] (0,0) rectangle (175,18);
+\fill[bar] (.25,.25) rectangle (174.75,4.3);
+\node[title] at (1.5,2.35) {(a) PA-SFIR backbone};
+\node[small label,anchor=east] at (173.5,2.35)
+  {One shared gain pair from $F_0$ \textbf{(c)}};
+\node[op,minimum width=11mm] (lr) at (7.4,10.4) {LR RGB};
+\node[conv,minimum width=20mm] (stem) at (26,10.4) {$3{\times}3$ conv.\\$3\!\to\!60$ ch.};
+\node[op,minimum width=8mm] (fzero) at (43.3,10.4) {$F_0$};
+\draw[densely dashed,black!66,line width=.43pt] (50.9,5.1) rectangle (118.6,15.6);
+\node[small label,anchor=east,fill=white] at (117.8,5.2) {Residual group $\times4$};
+\node[attn,minimum width=16mm] (w32) at (63.2,10.4) {W32 STL\\shift $0/16$};
+\node[conv,minimum width=17mm] (pasf) at (84.6,10.4) {$5{\times}$ PA-SF\\\textbf{(b)} then \textbf{(d)}};
+\node[op,minimum width=10.5mm] (rconv) at (102.3,10.4) {$3{\times}3$};
+\node[sum] (radd) at (114.1,10.4) {$+$};
+\node[conv,minimum width=14mm] (body) at (128.1,10.4) {LN +\\$3{\times}3$};
+\node[sum] (longadd) at (139.7,10.4) {$+$};
+\node[op,minimum width=17mm] (head) at (152.3,10.4) {Conv. +\\PixelShuffle};
+\node[op,minimum width=10.5mm] (sr) at (168.3,10.4) {SR RGB};
+\draw[flow] (lr) -- (stem);
+\draw[flow] (stem) -- (fzero);
+\draw[flow] (fzero) -- (w32);
+\draw[flow] (w32) -- (pasf);
+\draw[flow] (pasf) -- (rconv);
+\draw[flow] (rconv) -- (radd);
+\draw[flow] (radd) -- (body);
+\draw[flow] (body) -- (longadd);
+\draw[flow] (longadd) -- (head);
+\draw[flow] (head) -- (sr);
+\fill (52.6,10.4) circle[radius=.33mm];
+\draw[skip] (52.6,10.4) -- (52.6,14.35) -| (radd.south);
+\draw[skip] (fzero.south) -- (43.3,16.75)
+  -- node[small label,above=-.05mm,pos=.87] {Long residual} (139.7,16.75) -- (longadd.south);
+
+% (b) Partial convolutional update. The FFN follows in (d).
+\draw[panel] (0,19.4) rectangle (92,43.9);
+\fill[bar] (.25,19.65) rectangle (91.75,23.45);
+\node[title] at (1.5,21.5) {(b) Partial convolutional attention};
+\node (uin) at (3.5,32.9) {$U$};
+\node[op,minimum width=12mm] (split) at (16,32.9) {LN + split};
+\node[conv,minimum width=23mm] (static) at (40,27.15)
+  {Shared $13{\times}13$ conv.};
+\node[conv,minimum width=23mm] (dynamic) at (40,35.5)
+  {Input-adaptive\\$3{\times}3$ DW conv.};
+\node[sum] (ksum) at (56.9,32.9) {$+$};
+\node[conv,minimum width=14mm] (mix) at (68.1,32.9) {Concat.\\$1{\times}1$ mix};
+\node[gain,minimum width=6mm] (gmul) at (79.9,32.9) {$\times G$};
+\node[sum] (uadd) at (85.9,32.9) {$+$};
+\node[small label,anchor=west] (umid) at (88.35,32.9) {$U'$};
+\draw[flow] (uin) -- (split);
+\draw[flow] (split.east) -- (25.5,32.9) |- (static.west);
+\draw[flow] (25.5,32.9) |- (dynamic.west);
+\node[small label,anchor=east] at (25,27.15) {8 ch.};
+\draw[flow] (static.east) -| (ksum.north);
+\draw[flow] (dynamic.east) -| (ksum.south);
+\draw[flow] (ksum) -- (mix);
+\draw[flow] (mix) -- (gmul);
+\draw[flow] (gmul) -- (uadd);
+\draw[flow] (uadd) -- (umid);
+\draw[flow] (split.south) |- (29,40.2)
+  -- node[small label,fill=white,pos=.42] {52-channel bypass}
+  (68.1,40.2) -- (mix.south);
+\draw[skip] (uin.south) -- (3.5,42.55) -| (uadd.south);
+
+% (c) SAFM gain. Reuse both maps in every PA-SF block.
+\draw[panel] (93.5,19.4) rectangle (175,43.9);
+\fill[bar] (93.75,19.65) rectangle (174.75,23.45);
+\node[title] at (95,21.5) {(c) Centered multiscale spatial gain};
+\node[op,minimum width=11.8mm] (divide) at (101.2,32.7)
+  {$F_0$ split\\$4{\times}15$ ch.};
+\foreach \index/\yy/\scale in {0/25.9/1,1/30.1/$\tfrac12$,2/34.3/$\tfrac14$,3/38.5/$\tfrac18$}{
+  \node[op,minimum width=15.5mm,minimum height=3.2mm,fill=orange!7] (scale\index) at (118,\yy)
+    {\scale{} scale};
+  \draw[flow] (divide.east) -- (108.5,32.7) |- (scale\index.west);
+  \draw[link] (scale\index.east) -- (127.9,\yy);
+}
+\draw[link] (127.9,25.9) -- (127.9,38.5);
+\node[gain,minimum width=10.8mm] (concat) at (135,32.7) {Concat.\\GELU};
+\node[gain,minimum width=10mm] (sigma) at (147.1,32.7) {$1{\times}1$\\$2\sigma$};
+\node[gain,minimum width=10.2mm] (centered) at (158.9,32.7) {Center\\and scale};
+\node[gain,minimum width=6.4mm] (gfull) at (169.4,32.7) {$G$};
+\node[gain,minimum height=3.4mm,minimum width=8mm] (ghalf) at (169.4,40.1) {$G_{1/2}$};
+\draw[flow] (127.9,32.7) -- (concat);
+\draw[flow] (concat) -- (sigma);
+\draw[flow] (sigma) -- (centered);
+\draw[gain flow] (centered) -- (gfull);
+\draw[gain flow] (gfull) -- (ghalf);
+\node[small label,anchor=east,fill=white] at (167.3,37.65) {$2{\times}2$ avg.};
+\node[small label,anchor=west] at (97.2,41.9) {Pool where needed, $3{\times}3$ DW, resize};
+
+% (d) Haar hidden-state correction and the block output.
+\draw[panel] (0,45.3) rectangle (175,66);
+\fill[bar] (.25,45.55) rectangle (174.75,49.45);
+\node[title] at (1.5,47.45) {(d) Wavelet feed-forward network};
+\node[small label,anchor=east] at (173.5,47.45) {DW: depthwise convolution};
+\node (vin) at (5.0,56.4) {$U'$};
+\node[op,minimum width=24mm] (expand) at (21.5,56.4) {LN, linear, GELU\\$60\!\to\!120$ ch.};
+\node (zhid) at (39.1,56.4) {$Z$};
+\node[wave,minimum width=14.6mm] (dwt) at (52.4,56.4) {Haar DWT};
+\node[wave,minimum width=20mm] (lo) at (90.7,52.75) {$1{\times}1$ DW};
+\node[wave,minimum width=22mm] (hi) at (90.7,59.65) {Shared $3{\times}3$ DW};
+\node[gain,minimum width=9mm] (wmul) at (108.4,59.65) {$\times G_{1/2}$};
+\node[wave,minimum width=14.8mm] (idwt) at (122.9,56.4) {Haar IDWT};
+\node[sum] (zadd) at (134.8,56.4) {$+$};
+\node[op,minimum width=14.5mm] (proj) at (146.4,56.4) {Linear\\$120\!\to\!60$ ch.};
+\node[sum] (ffadd) at (160.5,56.4) {$+$};
+\node[small label] (vout) at (169.0,56.4) {Output};
+\draw[flow] (vin) -- (expand);
+\draw[flow] (expand) -- (zhid);
+\draw[flow] (zhid) -- (dwt);
+\draw[flow] (dwt.east) -- (63.1,56.4) |- (lo.west);
+\node[small label] at (71,51.25) {LL};
+\draw[flow] (63.1,56.4) |- (hi.west);
+\node[small label] at (69.5,61.2) {LH, HL, HH};
+\draw[flow] (lo.east) -| (idwt.north);
+\draw[flow] (hi) -- (wmul);
+\draw[flow] (wmul.east) -| (idwt.south);
+\draw[flow] (idwt) -- (zadd);
+\draw[flow] (zadd) -- (proj);
+\draw[flow] (proj) -- (ffadd);
+\draw[flow] (ffadd) -- (vout);
+\draw[skip] (zhid.north) -- (39.1,50.1) -| (zadd.north);
+\draw[skip] (vin.south) -- (5,64.6) -| (ffadd.south);
+\end{tikzpicture}

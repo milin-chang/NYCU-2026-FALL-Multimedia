@@ -1,0 +1,13 @@
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{0pt}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\eyepanel}[2]{\includegraphics[width=.25\textwidth]{figures/eye-#1-#2.png}}
+\begin{tabular}{@{}c@{\hspace{.0125\textwidth}}c@{\hspace{.0125\textwidth}}c@{}}
+\textbf{Patch64} & \textbf{Full} & \textbf{Relative RGB error}\\[1pt]
+\eyepanel{11646}{patch64} & \eyepanel{11646}{full} & \eyepanel{11646}{error}\\
+11646 \quad 33.440\,dB & 33.024\,dB & Patch64 $+0.416$\,dB\\[1pt]
+\eyepanel{24080}{patch64} & \eyepanel{24080}{full} & \eyepanel{24080}{error}\\
+24080 \quad 28.860\,dB & 28.520\,dB & Patch64 $+0.340$\,dB
+\end{tabular}
+\endgroup
