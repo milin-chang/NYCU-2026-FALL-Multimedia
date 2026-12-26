@@ -6,6 +6,8 @@
 
 報告以 `multimedia_merged.mp4` 的敘事順序為主。主實驗使用已發布、可逐圖核對的重評分數字。影片中的 DSL-FIQA 顯示值與發布版略有差異，兩者的模型排序一致。區域實驗已從 `Final-Report` 分支的逐圖資料重算，與影片中的樣本數、平均差及眼部案例一致。
 
+Baseline 和消融實驗使用 PSNR、SSIM、LPIPS、DISTS、TOPIQ-FR、DSL-FIQA。消融比較 Full、Patch64、Unit gain、Plain FFN 四組。區域評估報告遮罩 PSNR 與裁切 SSIM、LPIPS、DISTS。
+
 撰寫時採用 PaperOrchestra 的素材先行、文獻逐一驗證、依證據繪圖及修訂後再查核的做法。程式包內的 `EVIDENCE.md` 記錄三項實驗的資料來源、版本差異及如何重算。 [PaperOrchestra](https://github.com/google-research/paper-orchestra)
 
 Figure 1 was redrawn as an editable four-panel TikZ diagram using the ISSCC reference's overview-and-detail layout. The Method section includes numbered forward and training pseudocode. Figure labels are typeset by LaTeX. The figure review followed PaperOrchestra's plan, render, critique, and revise cycle using the model source and archived evaluation CSV.

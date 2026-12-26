@@ -14,11 +14,5 @@ Each key matches an entry in `references.bib`. New works can be appended here an
 | `zhang2018lpips` | Full-reference perceptual distance | [CVPR paper](https://arxiv.org/abs/1801.03924) |
 | `ding2022dists` | Structure and texture distance | [IEEE TPAMI paper](https://doi.org/10.1109/TPAMI.2020.3045810) |
 | `chen2024topiq` | Semantics-guided full-reference quality | [IEEE TIP paper](https://doi.org/10.1109/TIP.2024.3378466) |
-| `prashnani2018pieapp` | Learned image-error score | [CVPR paper](https://doi.org/10.1109/CVPR.2018.00194) |
 | `chen2024dsl` | No-reference face quality | [CVPR paper](https://doi.org/10.1109/CVPR52733.2024.00283) |
-| `ke2021musiq` | No-reference general image quality | [ICCV paper](https://openaccess.thecvf.com/content/ICCV2021/papers/Ke_MUSIQ_Multi-Scale_Image_Quality_Transformer_ICCV_2021_paper.pdf) |
-| `wang2003msssim` | Multiscale structural similarity | [Asilomar paper](https://www.cns.nyu.edu/pub/eero/wang03b.pdf) |
-| `zhang2011fsim` | Feature similarity | [IEEE TIP paper](https://pubmed.ncbi.nlm.nih.gov/21292594/) |
-| `sheikh2006vif` | Visual information fidelity | [IEEE TIP paper](https://doi.org/10.1109/TIP.2005.859378) |
-| `wang2002uqi` | Universal quality index | [IEEE SPL paper](https://www.ece.uwaterloo.ca/~z70wang/publications/uqi.html) |
 | `yu2018bisenet` | Semantic masks for the region experiment | [ECCV paper](https://www.ecva.net/papers/eccv_2018/papers_ECCV/html/Changqian_Yu_BiSeNet_Bilateral_Segmentation_ECCV_2018_paper.php) |
