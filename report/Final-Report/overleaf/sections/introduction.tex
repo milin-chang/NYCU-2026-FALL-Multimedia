@@ -1,0 +1,20 @@
+\section{Introduction}
+
+\begin{figure*}[!t]
+  \centering
+  \resizebox{\textwidth}{!}{\input{figures/architecture}}
+  \caption{PA-SFIR dataflow. (a) Four residual groups each run one W32 attention layer and five PA-SF blocks. Each PA-SF block combines (b) a partial convolutional update and (d) a wavelet FFN. The centered multiscale branch in (c) computes $G$ and $G_{1/2}$ once and shares them across the corresponding paths. LN denotes layer normalization.}
+  \label{fig:architecture}
+\end{figure*}
+
+Does an improvement in whole-image quality reflect better reconstruction of local facial details? This question matters in face super-resolution (SR) because downsampling can preserve the outline of a portrait while erasing a lip boundary, a strand of hair, or an eye reflection. A whole-image score aggregates errors across regions of very different sizes. It can therefore improve even when a small facial feature becomes less accurate.
+
+Bicubic interpolation estimates new pixels from nearby samples. Learned SR models such as SwinIR~\cite{liang2021swinir} use repeated local window attention to learn stronger feature relationships. In our SwinIR-S baseline, six attention layers per residual group increase inference cost. Training on random $64{\times}64$ low-resolution (LR) crops can also separate the eyes, mouth, and facial contour. These limitations motivate a model that learns from the whole portrait and can adjust its feature updates around small details.
+
+PA-SFIR trains on full LR portraits and retains one larger window-attention layer in each residual group. Five partial convolution blocks handle the remaining feature updates (\cref{fig:architecture}). A shared multiscale spatial gain adjusts the strength of these updates by location and modulates the high-frequency corrections in a Haar-wavelet feed-forward network (FFN). The design retains facial context and makes the reconstruction path faster in the tested implementation.
+
+We evaluate whole-image fidelity, perceptual similarity, and facial image quality with PSNR, SSIM, LPIPS, DISTS, TOPIQ-FR, and DSL-FIQA. On the same 125 held-out FFHQ portraits, PA-SFIR improves all six means over SwinIR-S at native bicubic $\times4$ and five at $\times8$, where DISTS favors SwinIR-S. PA-SFIR also reduces median inference latency at both scales.
+
+At $\times8$, full-face training improves all six mean whole-image scores in a comparison that holds the PA-SFIR architecture fixed. We then measure the regions individually. Mean masked PSNR rises on the nose, hair, and lips, while crop training scores higher on the eyes. These results show that stronger whole-image scores can accompany local improvements and still miss a regression in a small facial region.
+
+\Cref{sec:background} introduces the prior techniques, and \cref{sec:method} describes PA-SFIR and its training. \Cref{sec:experiments} presents the baseline comparison (\cref{sec:baseline}), ablation (\cref{sec:ablation}), and region analysis (\cref{sec:regional}). \Cref{sec:conclusion} summarizes the findings.

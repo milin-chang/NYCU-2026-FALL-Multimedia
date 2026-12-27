@@ -1,0 +1,105 @@
+\section{Method}
+\label{sec:method}
+
+\subsection{Input, Output, and Backbone}
+
+Let $Y_i\in[0,1]^{3\times sH\times sW}$ be a reference RGB face and $X_i=D_s(Y_i)\in[0,1]^{3\times H\times W}$ its stored LR counterpart. The operator $D_s$ applies antialiased bicubic downsampling by $s\in\{4,8\}$ and quantizes the result to an 8-bit PNG. PA-SFIR predicts $\widehat Y_i=f_{\theta,s}(X_i)$ at size $sH\times sW$. We train separate weights for each scale.
+
+As shown in \cref{fig:architecture}, a $3{\times}3$ convolution yields 60 shallow channels. Four residual Swin Transformer groups refine the features. Each group starts with one six-head Swin Transformer layer (STL) on $32{\times}32$ windows, followed by five PA-SF blocks. The retained STL alternates between regular and 16-pixel shifted windows across groups. A $3{\times}3$ convolution and a residual connection close each group. After layer normalization and a body convolution, a long skip adds the shallow features. A scale-specific convolution and PixelShuffle head produce RGB output~\cite{shi2016pixelshuffle}. The implementation pads inputs to a multiple of the window size and crops the output back to the requested shape.
+
+\subsection{Shared Centered Spatial Gain}
+
+Write $F\in\mathbb{R}^{60\times H\times W}$ for the shallow feature map after padding. Split it into four groups of 15 channels. For group $\ell\in\{0,1,2,3\}$, use adaptive max pooling to $1/2^\ell$ resolution for $\ell>0$, apply a depthwise $3{\times}3$ filter, and resize to the original feature resolution by nearest neighbor. Concatenate the four responses, apply GELU and a $1{\times}1$ projection, then apply twice the sigmoid to produce a one-channel map $A$. Let $\langle\cdot\rangle$ denote the spatial mean for one image. We compute
+\begin{equation}
+\begin{aligned}
+ B &= A-\langle A\rangle,\\
+ T &= \tanh\!\left(B/\sqrt{\langle B^2\rangle+10^{-6}}\right),\\
+ G &= 1+0.25\bigl(T-\langle T\rangle\bigr),\\
+ G_{1/2} &= \mathrm{AvgPool}_{2\times2}(G).
+\end{aligned}
+\label{eq:gain}
+\end{equation}
+Centering in \cref{eq:gain} gives $G$ spatial mean one in exact arithmetic. A location above one receives an amplified feature update. This map is predicted once for each input and uses no face parsing labels.
+
+\subsection{Partial Convolutional Attention}
+
+In a PA-SF block, layer-normalize the incoming features $U$ and split the result into $U_p$ (8 channels) and $U_b$ (52 bypass channels). A learned $13{\times}13$ convolutional kernel $K$ is shared by all 20 PA-SF blocks. A separate kernel predictor in each block uses global average pooling and two $1{\times}1$ layers to generate an input-dependent depthwise $3{\times}3$ kernel $k(U_p)$. The update is
+\begin{equation}
+ U' = U + G\odot P\!\left([K*U_p + k(U_p)*_{\rm dw}U_p,\ U_b]\right),
+\label{eq:conv}
+\end{equation}
+where $[\cdot,\cdot]$ concatenates channels, $P$ mixes all 60 channels using a $1{\times}1$ convolution, and $\odot$ broadcasts the gain over channels. \Cref{eq:conv} shows how the small convolutional branch can update all channels after mixing. We omit stochastic depth and dropout from the notation.
+
+\subsection{Haar-Wavelet Feed-Forward Network}
+
+After normalizing $U'$, the FFN projects to 120 hidden channels and applies GELU, producing $Z$. For each hidden channel and $2{\times}2$ tile $\left[\begin{smallmatrix}a&b\\c&d\end{smallmatrix}\right]$, one Haar level yields
+\begin{equation}
+\begin{bmatrix} L\\H_1\\H_2\\H_3\end{bmatrix}
+=\tfrac12
+\begin{bmatrix}
+1&1&1&1\\1&1&-1&-1\\1&-1&1&-1\\1&-1&-1&1
+\end{bmatrix}
+\begin{bmatrix}a\\b\\c\\d\end{bmatrix}.
+\label{eq:haar}
+\end{equation}
+In \cref{eq:haar}, $L$ corresponds to LL and $H_1,H_2,H_3$ to LH, HL, HH in the implementation. A depthwise $1{\times}1$ filter $D_L$ updates the low band. One depthwise $3{\times}3$ filter $D_H$ is shared across the three high bands within that FFN. The inverse transform adds the following correction to $Z$:
+\begin{equation}
+ \Delta Z=\mathcal H^{-1}\!\left(D_L(L),
+       \{G_{1/2}\odot D_H(H_j)\}_{j=1}^{3}\right).
+\label{eq:wavelet}
+\end{equation}
+The output projection maps $Z+\Delta Z$ back to 60 channels and adds it to $U'$. The correction in \cref{eq:wavelet} starts at zero because both filters are initialized to zero. The FFN begins with the behavior of a standard MLP and can learn separate frequency corrections during training.
+
+\Cref{alg:forward} traces the forward pass in \cref{fig:architecture}.
+
+\begin{algorithm}[!t]
+\caption{PA-SFIR forward pass}
+\label{alg:forward}
+\footnotesize
+\begin{algorithmic}[1]
+\Require LR image $X$, scale $s$, trained weights
+\Ensure SR prediction $\widehat Y$
+\State Extract $F_0$ after padding and normalizing $X$.
+\State $(G,G_{1/2})\gets\mathrm{CenteredSAFM}(F_0)$ by \cref{eq:gain}.
+\State $F\gets F_0$
+\For{$j=0,\ldots,3$}
+  \State $U \gets \mathrm{STL}_{32}(F;\,16(j\bmod 2))$
+  \For{$b=1,\ldots,5$}
+    \State $U'\gets\mathrm{PartialConvAttn}(U,K,G)$ by \cref{eq:conv}.
+    \State $U \gets U' + \mathrm{WaveletFFN}(U',G_{1/2})$
+  \EndFor
+  \State $F \gets F + \mathrm{Conv}_{j}(U)$
+\EndFor
+\State $F \gets \mathrm{Conv}(\mathrm{LN}(F)) + F_0$
+\State \Return cropped, denormalized $\mathrm{Head}_s(F)$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Training Objective and Procedure}
+
+For an aligned training pair of patches $(x_i,y_i)$, with LR side length $p$ and HR side length $sp$, the batch-one objective is
+\begin{equation}
+\mathcal L_i(\theta)=\frac{1}{3(sp)^2}
+\sum_{c=1}^{3}\sum_{u=1}^{sp}\sum_{v=1}^{sp}
+\left|[f_{\theta,s}(x_i)]_{cuv}-[y_i]_{cuv}\right|.
+\label{eq:loss}
+\end{equation}
+The pixel L1 loss in \cref{eq:loss} weights each RGB value equally. \Cref{alg:training} summarizes the training and test flow. Full-face training sets $p$ to the full LR side length. Smaller crops sample the aligned HR patch at $(sx,sy)$ for LR origin $(x,y)$.
+
+\begin{algorithm}[!t]
+\caption{Training and test evaluation}
+\label{alg:training}
+\footnotesize
+\begin{algorithmic}[1]
+\Require FFHQ splits, crop side $p$, update budget $T$
+\Ensure Final EMA weights and full-image test scores
+\State Seed with 42. Shuffle pairs, initialize $\theta$, and copy to $\bar\theta$.
+\For{$t=1,\ldots,T$}
+  \State Take the next pair cyclically, crop, and augment jointly.
+  \State Predict SR and update $\theta$ with Adam using \cref{eq:loss}.
+  \State $\bar{\theta}\gets 0.999\bar{\theta}+0.001\theta$
+  \State At each 10{,}000th step, validate $\bar{\theta}$.
+\EndFor
+\State Score the full test images using the final $\bar{\theta}$.
+\end{algorithmic}
+\end{algorithm}
