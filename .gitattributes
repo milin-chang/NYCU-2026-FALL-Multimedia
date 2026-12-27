@@ -1,0 +1,7 @@
+src/codes/dataset/*.json -text whitespace=cr-at-eol
+src/codes/dataset/*.txt -text whitespace=cr-at-eol
+src/codes/src/network_*.py -text whitespace=cr-at-eol
+*.png -text
+*.csv text eol=lf
+*.md text eol=lf
+report/video/*.mp4 filter=lfs diff=lfs merge=lfs -text

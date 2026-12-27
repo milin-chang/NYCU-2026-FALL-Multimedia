@@ -1,0 +1,33 @@
+﻿<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PA-SFIR | 100K 局部比較</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#102f46;font:16px/1.5 "Segoe UI","Microsoft JhengHei",sans-serif}main{max-width:1120px;padding:20px;margin:auto}
+h1{font-size:clamp(20px,4vw,30px);margin:0}header,nav,section{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}button,select{font:inherit;padding:8px 13px;background:white;border-radius:7px;border:1px solid #bacdd5;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#006c60;color:white}nav{justify-content:center;margin:10px 0}p{margin:10px 0}figure{flex:1;margin:0;text-align:center;min-width:0}figcaption{font-weight:700;padding:6px}img{display:block;width:100%;image-rendering:pixelated;aspect-ratio:1}section{flex-wrap:nowrap}small{color:#456277}#score{font-variant-numeric:tabular-nums;text-align:center;color:#006c60;font-weight:700}
+</style><main><header><h1>PA-SFIR　局部比較</h1><select id="cases" aria-label="選取案例"></select></header>
+<p>切換左圖，比較同一個位置。右圖固定為高解析度原圖。鍵盤 A、B 可切換模型，左右方向鍵可換案例。</p>
+<nav><button id="a">A　SwinIR-S</button><button id="b">B　PA-SFIR</button></nav>
+<section><figure><figcaption id="method"></figcaption><img id="sr" alt="模型重建"></figure><figure><figcaption>HR 原圖</figcaption><img id="hr" alt="相同位置的高解析度原圖"></figure></section>
+<p id="score"></p><small>兩項百分比都是 PA-SFIR 整圖分數相對於 SwinIR-S 的變化。這些是挑選出的案例，裁切區域為 64 × 64 像素。</small></main>
+<script>
+const data=SAMPLES_JSON
+const get=id=>document.getElementById(id),sel=get('cases')
+let m=0
+data.forEach((r,i)=>sel.add(new Option('×'+r.scale+'　'+r.image+'　'+r.cue,i)))
+function draw(mode){
+ m=mode
+ const r=data[sel.selectedIndex]
+ get('sr').src=r.images[m];get('hr').src=r.images[2]
+ get('method').textContent=m?'B　PA-SFIR':'A　SwinIR-S'
+ get('score').textContent=['DSL-FIQA','TOPIQ-FR'].map(k=>k+'  +'+r[k].toFixed(2)+'%').join('　　 ')
+ ;['a','b'].forEach((id,i)=>get(id).setAttribute('aria-pressed',String(m===i)))
+}
+sel.onchange=()=>draw(m)
+get('a').onclick=()=>draw(0);get('b').onclick=()=>draw(1)
+document.onkeydown=e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey)return
+ const key=e.key.toLowerCase()
+ if(key==='a'||key==='b')draw(Number(key==='b'))
+ if(['arrowleft','arrowright'].includes(key)){e.preventDefault();sel.selectedIndex=(sel.selectedIndex+data.length+(key==='arrowleft'?-1:1))%data.length;draw(m)}
+}
+draw(0)
+</script></html>
