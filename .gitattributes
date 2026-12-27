@@ -4,3 +4,4 @@ src/codes/src/network_*.py -text whitespace=cr-at-eol
 *.png -text
 *.csv text eol=lf
 *.md text eol=lf
+report/video/*.mp4 filter=lfs diff=lfs merge=lfs -text
