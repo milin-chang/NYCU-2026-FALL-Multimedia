@@ -26,14 +26,70 @@ python src/codes/evaluation/parse.py --repo PARSING_REPO --weights WEIGHTS
 
 ## 2. 全圖外部評分
 
-這兩項只評整張 SR，供分析全圖改善與局部變化的關係。詳見[原始重評規格](rescoring-protocol.md)。各自使用獨立環境，避免與訓練環境的 torch、timm 版本衝突。
+TOPIQ-FR 和 DSL-FIQA 評估整張 SR 影像。若只重算其中一項，只需安裝對應環境。兩者的 PyTorch 版本不同，請分開建立環境，保留根目錄的訓練環境。評分設定見[原始重評規格](rescoring-protocol.md)。
 
-- TOPIQ-FR 使用 PyIQA 0.1.16、KADID ResNet-50 與配對 HR。預設 CUDA，可加 --device cpu。輸出 topiq_fr.csv。
-- DSL-FIQA 使用 [DSL-FIQA](https://github.com/DSL-FIQA/DSL-FIQA/tree/902112988a7b9ff0fc37fd41be87164f2066add9) 的 CUDA 環境及其 landmark_detection 依賴，包括 facenet-pytorch、pyhocon、ptflops、thop。WEIGHTS 下放 facex.pt、custom/DE.pt、custom/IQA.pt，僅使用可信來源的權重。預設依倉庫規格使用 20 加影像編號作為種子，輸出 dsl_filename.csv。本機舊評分腳本的固定種子 20 可用 --seed-mode fixed 重跑，兩種設定的裁切可能不同。
+以下指令使用 Windows PowerShell、Git、uv 和 Python 3.11，在倉庫根目錄執行。先將範例路徑換成自己的 SR 目錄。環境、外部程式和權重放在使用者目錄，無須提交到 Git。
 
-```sh
-python src/codes/evaluation/topiq_fr.py --sr SR_ROOT
-python src/codes/evaluation/dsl.py --sr SR_ROOT --repo DSL_REPO --weights WEIGHTS
+```powershell
+$sr = "D:\PA-SFIR\outputs"
+$base = Join-Path $HOME "pasfir-eval"
+New-Item -ItemType Directory -Force -Path $base | Out-Null
 ```
 
-以上重新評分不會覆蓋實驗 1 的封存資料。比對時依倍率、模型和檔名配對，並保留套件版本、權重與種子設定。
+### TOPIQ-FR
+
+[requirements-topiq.txt](requirements-topiq.txt) 使用 PyIQA 0.1.16、PyTorch 2.7.1 和 torchvision 0.22.1。首次執行需連網取得 KADID ResNet-50 權重。每張 SR 必須有同名 HR。
+
+```powershell
+uv venv --python 3.11 "$base\topiq"
+$topiq = "$base\topiq\Scripts\python.exe"
+uv pip install --python $topiq --torch-backend cu128 -r src/codes/evaluation/requirements-topiq.txt
+uv pip check --python $topiq
+& $topiq src/codes/evaluation/topiq_fr.py --sr $sr
+```
+
+使用 CPU 時，安裝命令將 `cu128` 改成 `cpu`，評分命令加上 `--device cpu`。若 HR 放在其他目錄，加上 `--hr "D:\PA-SFIR\HR"`。輸出為 `src/codes/reports/regional/topiq_fr.csv`。
+
+### DSL-FIQA
+
+[requirements-dsl.txt](requirements-dsl.txt) 配合 facenet-pytorch 2.6.0 使用 PyTorch 2.2.2、torchvision 0.17.2 及 Pillow 10.2.0。此腳本需要支援這組 CUDA 12.1 套件的 NVIDIA GPU。若 GPU 架構較新，先完成下方的 GPU 運算測試，再下載權重。若只需核對數字，可直接使用[封存分數](../../experiment_1_global/results/per_image.csv)。
+
+```powershell
+uv venv --python 3.11 "$base\dsl"
+$dsl = "$base\dsl\Scripts\python.exe"
+uv pip install --python $dsl --torch-backend cu121 -r src/codes/evaluation/requirements-dsl.txt
+uv pip check --python $dsl
+& $dsl -c "import torch; print(torch.cuda.get_device_name(0), torch.ones(1, device='cuda').item())"
+```
+
+首次執行時取得 [DSL-FIQA 原始碼](https://github.com/DSL-FIQA/DSL-FIQA/tree/902112988a7b9ff0fc37fd41be87164f2066add9) 與 [FaceXFormer 權重](https://huggingface.co/kartiknarayan/facexformer)。評分腳本使用此版本內附的 timm 和 landmark_detection，請保留完整目錄。
+
+```powershell
+$repo = "$base\DSL-FIQA"
+$weights = "$base\weights"
+git clone https://github.com/DSL-FIQA/DSL-FIQA.git $repo
+git -C $repo checkout 902112988a7b9ff0fc37fd41be87164f2066add9
+New-Item -ItemType Directory -Force -Path "$weights\custom" | Out-Null
+Push-Location "$repo\landmark_detection"
+& $dsl download_checkpoint.py
+Copy-Item "ckpts\model.pt" "$weights\facex.pt"
+Pop-Location
+```
+
+從[作者提供的模型資料夾](https://drive.google.com/drive/folders/1SQ40NDDGQB4g-sk-uBcRcGnEKrUhQSDt?usp=drive_link) 下載 **custom** 組的 DE.pt 和 IQA.pt，存入 `$weights\custom`。僅使用可信來源的權重。確認下列檔案齊全後執行評分。
+
+```text
+weights/
+├── facex.pt
+└── custom/
+    ├── DE.pt
+    └── IQA.pt
+```
+
+```powershell
+& $dsl src/codes/evaluation/dsl.py --sr $sr --repo $repo --weights $weights
+```
+
+預設種子為 20 加影像編號，輸出 `src/codes/reports/regional/dsl_filename.csv`。若要使用早期腳本的固定種子 20，加上 `--seed-mode fixed`，結果會寫入 `dsl_fixed.csv`。兩種設定的裁切可能不同。
+
+兩項評分各應產生 500 筆結果。依倍率、模型和檔名配對，保留套件版本、權重與種子紀錄。重跑同一設定會改寫對應的輸出 CSV，實驗 1 的封存分數會保留。

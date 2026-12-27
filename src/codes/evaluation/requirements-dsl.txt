@@ -1,0 +1,17 @@
+# Standalone DSL-FIQA environment, Python 3.11, CUDA
+# facenet-pytorch 2.6.0 constrains torch, torchvision, Pillow and NumPy.
+torch==2.2.2
+torchvision==0.17.2
+facenet-pytorch==2.6.0
+pillow==10.2.0
+numpy==1.26.4
+opencv-python-headless==4.10.0.84
+scipy==1.13.1
+pandas>=2,<3
+pyhocon
+einops
+tqdm
+ptflops==0.7.3
+thop
+huggingface-hub>=0.23,<1
+# Use the custom timm code shipped with the pinned DSL-FIQA checkout.
