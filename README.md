@@ -2,7 +2,7 @@
 
 我們用 FFHQ 人像比較 SwinIR-S 與 PA-SFIR 的全圖超解析品質和推論時間，再以消融實驗檢查模型元件與訓練裁切大小的影響。
 
-[論文 PDF](report/Final-Report/PA-SFIR.pdf) · [Word 與 LaTeX 原稿](report/Final-Report/) · [中英文簡報](report/presentation/) · [報告影片](report/video/multimedia_merged.mp4)
+[論文 PDF](report/Final-Report/report.pdf) · [報告與 Overleaf 專案](report/Final-Report/) · [中英文簡報](report/presentation/) · [報告影片](report/video/multimedia_merged.mp4)
 
 影片約 146 MiB，使用 Git LFS 儲存。若本機的 MP4 只有幾行文字，請安裝 Git LFS，再於倉庫根目錄執行 `git lfs pull`。
 
